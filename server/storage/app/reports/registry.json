@@ -1,0 +1,3336 @@
+[
+  {
+    "slug": "accounting-sales-journal",
+    "icon": "receipt",
+    "title": "Sales Journal",
+    "legacy_code": "AREPT003",
+    "category": "Accounting",
+    "description": "Posted sales invoices for the period.",
+    "builder": "generic",
+    "params": {
+      "from": "sales_invoices", "alias": "h", "deleted_at": true, "date_column": "h.doc_date",
+      "status": { "column": "h.doc_status_id", "table": "doc_statuses", "param": "status", "default": "POSTED" },
+      "select": [
+        { "expr": "h.id", "as": "doc_no" }, { "expr": "h.doc_date", "as": "doc_date" },
+        { "expr": "h.si_number", "as": "si_number" }, { "expr": "h.company", "as": "company" },
+        { "expr": "h.si_amount", "as": "si_amount" }, { "expr": "h.si_vat", "as": "si_vat" }, { "expr": "h.si_cost", "as": "si_cost" }
+      ],
+      "order_by": [["h.doc_date", "asc"], ["h.id", "asc"]], "default_limit": 5000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "status", "type": "status", "label": "Status" }
+    ],
+    "columns": [
+      { "key": "doc_no", "label": "Doc No." }, { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "si_number", "label": "SI No." }, { "key": "company", "label": "Company" },
+      { "key": "si_amount", "label": "Amount", "format": "currency" }, { "key": "si_vat", "label": "VAT", "format": "currency" },
+      { "key": "si_cost", "label": "Cost", "format": "currency" }
+    ],
+    "totals": ["si_amount", "si_vat"]
+  },
+  {
+    "slug": "accounting-purchase-journal",
+    "icon": "notebook",
+    "title": "Purchase Journal",
+    "legacy_code": "AREPT004",
+    "category": "Accounting",
+    "description": "Posted supplier vouchers for the period.",
+    "builder": "generic",
+    "params": {
+      "from": "vouchers", "alias": "h", "deleted_at": true, "date_column": "h.date",
+      "status": { "column": "h.doc_status_id", "table": "doc_statuses", "param": "status", "default": "POSTED" },
+      "select": [
+        { "expr": "h.legacy_voucher_no", "as": "doc_no" }, { "expr": "h.date", "as": "doc_date" },
+        { "expr": "h.invoice_no", "as": "invoice_no" }, { "expr": "h.pay_to", "as": "pay_to" },
+        { "expr": "h.invoice_amount", "as": "invoice_amount" }, { "expr": "h.amount", "as": "amount" }, { "expr": "h.ewt_amount", "as": "ewt_amount" }
+      ],
+      "order_by": [["h.date", "asc"], ["h.id", "asc"]], "default_limit": 5000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "status", "type": "status", "label": "Status" }
+    ],
+    "columns": [
+      { "key": "doc_no", "label": "Voucher No." }, { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "invoice_no", "label": "Invoice No." }, { "key": "pay_to", "label": "Pay To" },
+      { "key": "invoice_amount", "label": "Invoice Amt", "format": "currency" }, { "key": "amount", "label": "Amount", "format": "currency" },
+      { "key": "ewt_amount", "label": "EWT", "format": "currency" }
+    ],
+    "totals": ["invoice_amount", "amount"]
+  },
+  {
+    "slug": "accounting-cash-receipts-journal",
+    "icon": "cash-register",
+    "title": "Cash Receipts Journal",
+    "legacy_code": "AREPT005",
+    "category": "Accounting",
+    "description": "Posted customer collections for the period.",
+    "builder": "generic",
+    "params": {
+      "from": "ar_payments", "alias": "h", "deleted_at": true, "date_column": "h.doc_date",
+      "where": [ { "column": "h.posted_at", "op": "not_null" } ],
+      "select": [
+        { "expr": "h.id", "as": "doc_no" }, { "expr": "h.doc_date", "as": "doc_date" },
+        { "expr": "h.collector_code", "as": "collector_code" }, { "expr": "h.amount_paid", "as": "amount_paid" },
+        { "expr": "h.amount_ar", "as": "amount_ar" }, { "expr": "h.pay_cash", "as": "pay_cash" }, { "expr": "h.pay_check", "as": "pay_check" }
+      ],
+      "order_by": [["h.doc_date", "asc"], ["h.id", "asc"]], "default_limit": 5000
+    },
+    "filters": [ { "key": "period", "type": "date_range", "label": "Period" } ],
+    "columns": [
+      { "key": "doc_no", "label": "Doc No." }, { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "collector_code", "label": "Collector" }, { "key": "amount_paid", "label": "Paid", "format": "currency" },
+      { "key": "amount_ar", "label": "AR", "format": "currency" }, { "key": "pay_cash", "label": "Cash", "format": "currency" },
+      { "key": "pay_check", "label": "Check", "format": "currency" }
+    ],
+    "totals": ["amount_paid"]
+  },
+  {
+    "slug": "accounting-expenses",
+    "icon": "coins",
+    "title": "Expenses Report",
+    "legacy_code": "AREPT001",
+    "category": "Accounting",
+    "description": "Source not migrated (legacy AEXP1 empty).",
+    "builder": "static_empty",
+    "params": { "note": "Expenses (legacy AEXP1/AEXP2) were empty in the source and are not migrated to the new schema." },
+    "filters": [ { "key": "period", "type": "date_range", "label": "Period" } ],
+    "columns": [
+      { "key": "doc_no", "label": "Doc No." }, { "key": "transdate", "label": "Date", "format": "date" },
+      { "key": "payee_name", "label": "Payee" }, { "key": "net_amount", "label": "Amount", "format": "currency" }
+    ],
+    "totals": []
+  },
+  {
+    "slug": "accounting-expenses-detail",
+    "icon": "list-dashes",
+    "title": "Expenses Detail Entry Report",
+    "legacy_code": "AREPT002",
+    "category": "Accounting",
+    "description": "Source not migrated (legacy AEXP1/AEXP2 empty).",
+    "builder": "static_empty",
+    "params": { "note": "Expenses (legacy AEXP1/AEXP2) were empty in the source and are not migrated to the new schema." },
+    "filters": [ { "key": "period", "type": "date_range", "label": "Period" } ],
+    "columns": [
+      { "key": "doc_no", "label": "Doc No." }, { "key": "transdate", "label": "Date", "format": "date" },
+      { "key": "payee_name", "label": "Payee" }, { "key": "amount", "label": "Amount", "format": "currency" }
+    ],
+    "totals": []
+  },
+
+  {
+    "slug": "costing-items-sales",
+    "icon": "chart-bar",
+    "title": "Total Items Sales",
+    "legacy_code": "CREPT001",
+    "category": "Costing",
+    "description": "Net items sales (off-take) per item.",
+    "builder": "item_history_aggregate",
+    "params": { "movement_codes": ["206", "217", "207"], "with_cost": false, "order": "supplier" },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "department_id", "type": "lookup_multi", "source": "departments", "label": "Department" },
+      { "key": "classification_id", "type": "lookup_multi", "source": "classifications", "label": "Classification" },
+      { "key": "category_id", "type": "lookup_multi", "source": "categories", "label": "Category" },
+      { "key": "sub_category_id", "type": "lookup_multi", "source": "sub-categories", "label": "Sub-Category" },
+      { "key": "item_type", "type": "lookup_multi", "source": "item-types", "label": "Item Type" },
+      { "key": "group_by", "type": "select", "label": "Grouping", "default": "item", "options": [{ "value": "item", "label": "No Grouping (per item)" }, { "value": "supplier", "label": "By Supplier" }, { "value": "department", "label": "By Department" }, { "value": "item_type", "label": "By Item Type" }] },
+      { "key": "order_by", "type": "select", "label": "Sorting", "default": "supplier", "options": [{ "value": "supplier", "label": "Supplier / Department" }, { "value": "description", "label": "Description" }, { "value": "sales", "label": "By Amount" }, { "value": "qty", "label": "By Quantity" }] },
+      { "key": "taxable", "type": "select", "label": "Tax Option", "default": "", "options": [{ "value": "", "label": "All" }, { "value": "vat", "label": "VAT" }, { "value": "nonvat", "label": "Non-VAT" }] },
+      { "key": "metric", "type": "select", "label": "Show", "default": "both", "options": [{ "value": "both", "label": "Amount & Quantity" }, { "value": "amount", "label": "Amount only" }, { "value": "qty", "label": "Quantity only" }] }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "34ch" },
+      { "key": "supplier_name", "label": "Supplier", "width": "22ch" }, { "key": "department_name", "label": "Dept", "width": "16ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" }
+    ],
+    "totals": ["sales"]
+  },
+  {
+    "slug": "costing-gross-profit",
+    "icon": "trend-up",
+    "title": "Total Gross Profit",
+    "legacy_code": "CREPT002",
+    "category": "Costing",
+    "description": "Gross profit (sales − cost) per item.",
+    "builder": "item_history_aggregate",
+    "params": { "movement_codes": ["206", "217", "207"], "with_cost": true, "order": "supplier" },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "department_id", "type": "lookup_multi", "source": "departments", "label": "Department" },
+      { "key": "classification_id", "type": "lookup_multi", "source": "classifications", "label": "Classification" },
+      { "key": "category_id", "type": "lookup_multi", "source": "categories", "label": "Category" },
+      { "key": "sub_category_id", "type": "lookup_multi", "source": "sub-categories", "label": "Sub-Category" },
+      { "key": "item_type", "type": "lookup_multi", "source": "item-types", "label": "Item Type" },
+      { "key": "group_by", "type": "select", "label": "Grouping", "default": "item", "options": [{ "value": "item", "label": "No Grouping (per item)" }, { "value": "supplier", "label": "By Supplier" }, { "value": "department", "label": "By Department" }, { "value": "item_type", "label": "By Item Type" }] },
+      { "key": "order_by", "type": "select", "label": "Sorting", "default": "supplier", "options": [{ "value": "supplier", "label": "Supplier / Department" }, { "value": "description", "label": "Description" }, { "value": "sales", "label": "By Amount" }, { "value": "qty", "label": "By Quantity" }] },
+      { "key": "taxable", "type": "select", "label": "Tax Option", "default": "", "options": [{ "value": "", "label": "All" }, { "value": "vat", "label": "VAT" }, { "value": "nonvat", "label": "Non-VAT" }] },
+      { "key": "metric", "type": "select", "label": "Show", "default": "both", "options": [{ "value": "both", "label": "Amount & Quantity" }, { "value": "amount", "label": "Amount only" }, { "value": "qty", "label": "Quantity only" }] }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "supplier_name", "label": "Supplier", "width": "20ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "cost", "label": "Cost", "format": "currency" }, { "key": "gross_profit", "label": "Gross Profit", "format": "currency" },
+      { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "costing-top-sales",
+    "icon": "trophy",
+    "title": "Top Items Sales (Off-take)",
+    "legacy_code": "CREPT003",
+    "category": "Costing",
+    "description": "Best-selling items ranked by net off-take.",
+    "builder": "item_history_aggregate",
+    "params": { "movement_codes": ["206", "217", "207"], "with_cost": true, "order": "sales", "default_limit": 50 },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "order_by", "type": "select", "label": "Rank by", "default": "sales", "options": [{ "value": "sales", "label": "By Amount" }, { "value": "qty", "label": "By Quantity" }] },
+      { "key": "metric", "type": "select", "label": "Show", "default": "both", "options": [{ "value": "both", "label": "Amount & Qty" }, { "value": "amount", "label": "Amount Only" }, { "value": "qty", "label": "Quantity Only" }] },
+      { "key": "limit", "type": "select", "label": "Top", "default": 50, "options": [{ "value": 25, "label": "25" }, { "value": 50, "label": "50" }, { "value": 100, "label": "100" }, { "value": 200, "label": "200" }] },
+      { "key": "department_id", "type": "lookup_multi", "source": "departments", "label": "Department" },
+      { "key": "classification_id", "type": "lookup_multi", "source": "classifications", "label": "Classification" },
+      { "key": "category_id", "type": "lookup_multi", "source": "categories", "label": "Category" },
+      { "key": "sub_category_id", "type": "lookup_multi", "source": "sub-categories", "label": "Sub-Category" },
+      { "key": "item_type", "type": "lookup_multi", "source": "item-types", "label": "Item Type" },
+      { "key": "group_by", "type": "select", "label": "Grouping", "default": "item", "options": [{ "value": "item", "label": "No Grouping (per item)" }, { "value": "supplier", "label": "By Supplier" }, { "value": "department", "label": "By Department" }, { "value": "item_type", "label": "By Item Type" }] },
+      { "key": "taxable", "type": "select", "label": "Tax Option", "default": "", "options": [{ "value": "", "label": "All" }, { "value": "vat", "label": "VAT" }, { "value": "nonvat", "label": "Non-VAT" }] }
+    ],
+    "columns": [
+      { "key": "rank", "label": "#", "format": "index", "width": "5ch" },
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "supplier_name", "label": "Supplier", "width": "20ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }, { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "costing-off-take",
+    "icon": "cube",
+    "title": "Off-take Report (All Suppliers)",
+    "legacy_code": "CREPT004",
+    "category": "Costing",
+    "description": "Off-take movement lines.",
+    "builder": "item_history_lines",
+    "params": { "movement_codes": ["206", "217", "207"], "default_limit": 5000 },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "department_id", "type": "lookup_multi", "source": "departments", "label": "Department" }
+    ],
+    "columns": [
+      { "key": "doc_date", "label": "Date", "format": "date" }, { "key": "doc_no", "label": "Doc No." },
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "short_description", "label": "Description", "width": "28ch" },
+      { "key": "movement_code", "label": "Type" }, { "key": "supplier_name", "label": "Supplier", "width": "18ch" },
+      { "key": "uom", "label": "UOM" }, { "key": "qty", "label": "Qty", "format": "number" },
+      { "key": "item_price", "label": "Price", "format": "currency" }, { "key": "line_sales", "label": "Line Sales", "format": "currency" }
+    ],
+    "totals": ["line_sales"]
+  },
+  {
+    "slug": "costing-off-take-filtered",
+    "icon": "funnel",
+    "title": "Off-take Report (Filtered)",
+    "legacy_code": "CREPT005",
+    "category": "Costing",
+    "description": "Off-take movement lines scoped by department/class/category.",
+    "builder": "item_history_lines",
+    "params": { "movement_codes": ["206", "217"], "default_limit": 5000 },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "department_id", "type": "lookup_multi", "source": "departments", "label": "Department" }
+    ],
+    "columns": [
+      { "key": "doc_date", "label": "Date", "format": "date" }, { "key": "doc_no", "label": "Doc No." },
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "short_description", "label": "Description", "width": "28ch" },
+      { "key": "movement_code", "label": "Type" }, { "key": "supplier_name", "label": "Supplier", "width": "18ch" },
+      { "key": "uom", "label": "UOM" }, { "key": "qty", "label": "Qty", "format": "number" },
+      { "key": "item_price", "label": "Price", "format": "currency" }, { "key": "line_sales", "label": "Line Sales", "format": "currency" }
+    ],
+    "totals": ["line_sales"]
+  },
+
+  {
+    "slug": "pos-items-sales",
+    "icon": "cash-register",
+    "title": "POS Items Sales",
+    "legacy_code": "POSRE005",
+    "category": "Point of Sale",
+    "description": "POS item sales (store/truck off-take family).",
+    "builder": "item_history_aggregate",
+    "params": { "movement_codes": ["206", "217", "207"], "with_cost": false, "order": "supplier" },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "order_by", "type": "select", "label": "Sorting", "default": "supplier", "options": [{ "value": "supplier", "label": "Supplier / Department" }, { "value": "description", "label": "Description" }, { "value": "sales", "label": "By Amount" }, { "value": "qty", "label": "By Quantity" }] },
+      { "key": "metric", "type": "select", "label": "Show", "default": "both", "options": [{ "value": "both", "label": "Amount & Qty" }, { "value": "amount", "label": "Amount Only" }, { "value": "qty", "label": "Quantity Only" }] },
+      { "key": "limit", "type": "select", "label": "Top", "default": "", "options": [{ "value": "", "label": "All" }, { "value": 25, "label": "Top 25" }, { "value": 50, "label": "Top 50" }, { "value": 100, "label": "Top 100" }] },
+      { "key": "department_id", "type": "lookup_multi", "source": "departments", "label": "Department" },
+      { "key": "classification_id", "type": "lookup_multi", "source": "classifications", "label": "Classification" },
+      { "key": "category_id", "type": "lookup_multi", "source": "categories", "label": "Category" },
+      { "key": "sub_category_id", "type": "lookup_multi", "source": "sub-categories", "label": "Sub-Category" },
+      { "key": "item_type", "type": "lookup_multi", "source": "item-types", "label": "Item Type" },
+      { "key": "group_by", "type": "select", "label": "Grouping", "default": "item", "options": [{ "value": "item", "label": "No Grouping (per item)" }, { "value": "supplier", "label": "By Supplier" }, { "value": "department", "label": "By Department" }, { "value": "item_type", "label": "By Item Type" }] },
+      { "key": "taxable", "type": "select", "label": "Tax Option", "default": "", "options": [{ "value": "", "label": "All" }, { "value": "vat", "label": "VAT" }, { "value": "nonvat", "label": "Non-VAT" }] }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "34ch" },
+      { "key": "supplier_name", "label": "Supplier", "width": "22ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" }
+    ],
+    "totals": ["sales"]
+  },
+  {
+    "slug": "pos-gross-profit",
+    "icon": "trend-up",
+    "title": "POS Gross Profit",
+    "legacy_code": "POSRE006",
+    "category": "Point of Sale",
+    "description": "POS gross profit per item.",
+    "builder": "item_history_aggregate",
+    "params": { "movement_codes": ["206", "217", "207"], "with_cost": true, "order": "supplier" },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "department_id", "type": "lookup_multi", "source": "departments", "label": "Department" },
+      { "key": "classification_id", "type": "lookup_multi", "source": "classifications", "label": "Classification" },
+      { "key": "category_id", "type": "lookup_multi", "source": "categories", "label": "Category" },
+      { "key": "sub_category_id", "type": "lookup_multi", "source": "sub-categories", "label": "Sub-Category" },
+      { "key": "item_type", "type": "lookup_multi", "source": "item-types", "label": "Item Type" },
+      { "key": "group_by", "type": "select", "label": "Grouping", "default": "item", "options": [{ "value": "item", "label": "No Grouping (per item)" }, { "value": "supplier", "label": "By Supplier" }, { "value": "department", "label": "By Department" }, { "value": "item_type", "label": "By Item Type" }] },
+      { "key": "order_by", "type": "select", "label": "Sorting", "default": "supplier", "options": [{ "value": "supplier", "label": "Supplier / Department" }, { "value": "description", "label": "Description" }, { "value": "sales", "label": "By Amount" }, { "value": "qty", "label": "By Quantity" }] },
+      { "key": "taxable", "type": "select", "label": "Tax Option", "default": "", "options": [{ "value": "", "label": "All" }, { "value": "vat", "label": "VAT" }, { "value": "nonvat", "label": "Non-VAT" }] },
+      { "key": "metric", "type": "select", "label": "Show", "default": "both", "options": [{ "value": "both", "label": "Amount & Quantity" }, { "value": "amount", "label": "Amount only" }, { "value": "qty", "label": "Quantity only" }] }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "supplier_name", "label": "Supplier", "width": "20ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }, { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "pos-top-sales",
+    "icon": "trophy",
+    "title": "POS Top Sales",
+    "legacy_code": "POSRE007",
+    "category": "Point of Sale",
+    "description": "POS top items ranked by net sales.",
+    "builder": "item_history_aggregate",
+    "params": { "movement_codes": ["206", "217", "207"], "with_cost": true, "order": "sales", "default_limit": 50 },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "limit", "type": "select", "label": "Top", "default": 50, "options": [{ "value": 25, "label": "25" }, { "value": 50, "label": "50" }, { "value": 100, "label": "100" }, { "value": 200, "label": "200" }] },
+      { "key": "department_id", "type": "lookup_multi", "source": "departments", "label": "Department" },
+      { "key": "classification_id", "type": "lookup_multi", "source": "classifications", "label": "Classification" },
+      { "key": "category_id", "type": "lookup_multi", "source": "categories", "label": "Category" },
+      { "key": "sub_category_id", "type": "lookup_multi", "source": "sub-categories", "label": "Sub-Category" },
+      { "key": "item_type", "type": "lookup_multi", "source": "item-types", "label": "Item Type" },
+      { "key": "group_by", "type": "select", "label": "Grouping", "default": "item", "options": [{ "value": "item", "label": "No Grouping (per item)" }, { "value": "supplier", "label": "By Supplier" }, { "value": "department", "label": "By Department" }, { "value": "item_type", "label": "By Item Type" }] },
+      { "key": "order_by", "type": "select", "label": "Rank By", "default": "sales", "options": [{ "value": "sales", "label": "By Amount" }, { "value": "qty", "label": "By Quantity" }] },
+      { "key": "taxable", "type": "select", "label": "Tax Option", "default": "", "options": [{ "value": "", "label": "All" }, { "value": "vat", "label": "VAT" }, { "value": "nonvat", "label": "Non-VAT" }] },
+      { "key": "metric", "type": "select", "label": "Show", "default": "both", "options": [{ "value": "both", "label": "Amount & Quantity" }, { "value": "amount", "label": "Amount only" }, { "value": "qty", "label": "Quantity only" }] }
+    ],
+    "columns": [
+      { "key": "rank", "label": "#", "format": "index", "width": "5ch" },
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "supplier_name", "label": "Supplier", "width": "20ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }, { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "pos-off-take",
+    "icon": "cube",
+    "title": "POS Off-take",
+    "legacy_code": "POSRE011",
+    "category": "Point of Sale",
+    "description": "POS off-take lines (legacy codes 98/99 — no rows in this dataset).",
+    "builder": "item_history_lines",
+    "params": { "movement_codes": ["98", "99"], "default_limit": 5000 },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" }
+    ],
+    "columns": [
+      { "key": "doc_date", "label": "Date", "format": "date" }, { "key": "doc_no", "label": "Doc No." },
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "short_description", "label": "Description", "width": "28ch" },
+      { "key": "movement_code", "label": "Type" }, { "key": "qty", "label": "Qty", "format": "number" },
+      { "key": "item_price", "label": "Price", "format": "currency" }, { "key": "line_sales", "label": "Line Sales", "format": "currency" }
+    ],
+    "totals": ["line_sales"]
+  },
+
+  {
+    "slug": "sales-area",
+    "icon": "map-pin",
+    "title": "Area Sales",
+    "legacy_code": "SREPT013",
+    "category": "Sales",
+    "description": "Sales grouped by customer area.",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["area"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" }
+    ],
+    "columns": [
+      { "key": "area_name", "label": "Area" }, { "key": "invoice_count", "label": "Invoices", "format": "number" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }, { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "sales-items-per-supplier",
+    "icon": "truck",
+    "title": "Items Sales per Supplier",
+    "legacy_code": "SREPT014",
+    "category": "Sales",
+    "description": "Items sales grouped by supplier then item.",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["supplier", "item"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "group_by", "type": "select", "label": "Group by", "default": "supplier,item", "options": [{ "value": "supplier,item", "label": "Supplier & Item" }, { "value": "supplier", "label": "Supplier" }, { "value": "customer", "label": "Customer" }, { "value": "salesman", "label": "Salesman" }, { "value": "area", "label": "Area" }] },
+      { "key": "order_by", "type": "select", "label": "Sort", "default": "dimension", "options": [{ "value": "dimension", "label": "Grouped" }, { "value": "sales", "label": "By Amount" }, { "value": "gross_profit", "label": "By Gross Profit" }, { "value": "qty", "label": "By Quantity" }] },
+      { "key": "metric", "type": "select", "label": "Show", "default": "both", "options": [{ "value": "both", "label": "Amount & Qty" }, { "value": "amount", "label": "Amount Only" }, { "value": "qty", "label": "Quantity Only" }] },
+      { "key": "limit", "type": "select", "label": "Top", "default": "", "options": [{ "value": "", "label": "All" }, { "value": 25, "label": "Top 25" }, { "value": 50, "label": "Top 50" }, { "value": 100, "label": "Top 100" }] }
+    ],
+    "columns": [
+      { "key": "supplier_name", "label": "Supplier", "width": "20ch" }, { "key": "item_code", "label": "Item", "format": "mono" },
+      { "key": "description", "label": "Description", "width": "28ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }, { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "sales-items-grouped",
+    "icon": "squares-four",
+    "title": "Grouped Items Sales",
+    "legacy_code": "SREPT015",
+    "category": "Sales",
+    "description": "Items sales grouped by item.",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["item"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "34ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }, { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "sales-total-per-supplier",
+    "icon": "truck",
+    "title": "Total Sales per Supplier",
+    "legacy_code": "SREPT016",
+    "category": "Sales",
+    "description": "Sales totals grouped by supplier.",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["supplier"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" }
+    ],
+    "columns": [
+      { "key": "supplier_name", "label": "Supplier", "width": "24ch" }, { "key": "invoice_count", "label": "Invoices", "format": "number" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }, { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "sales-item-sales",
+    "icon": "tag",
+    "title": "Item Sales",
+    "legacy_code": "SREPT017",
+    "category": "Sales",
+    "description": "Sales grouped by item.",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["item"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "34ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }, { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "sales-customer-items",
+    "icon": "user-list",
+    "title": "Customer Items Sales",
+    "legacy_code": "SREPT018",
+    "category": "Sales",
+    "description": "Items sales grouped by customer then item.",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["customer", "item"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" }
+    ],
+    "columns": [
+      { "key": "customer_name", "label": "Customer", "width": "22ch" }, { "key": "item_code", "label": "Item", "format": "mono" },
+      { "key": "description", "label": "Description", "width": "26ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }, { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "sales-si-items-sales",
+    "icon": "tag",
+    "title": "Sales Invoice Items Sales",
+    "legacy_code": "SREPT019",
+    "category": "Sales",
+    "description": "Invoice items sales grouped by item.",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["item"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "34ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }, { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "sales-si-gross-profit",
+    "icon": "trend-up",
+    "title": "Sales Invoice Gross Profit",
+    "legacy_code": "SREPT020",
+    "category": "Sales",
+    "description": "Invoice items gross profit, ranked.",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["item"], "order": "gross_profit" },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "cost", "label": "Cost", "format": "currency" }, { "key": "gross_profit", "label": "Gross Profit", "format": "currency" },
+      { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "sales-si-top-sales",
+    "icon": "trophy",
+    "title": "Sales Invoice Top Items",
+    "legacy_code": "SREPT021",
+    "category": "Sales",
+    "description": "Top invoice items ranked by sales.",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["item"], "order": "sales", "default_limit": 50 },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "limit", "type": "select", "label": "Top", "default": 50, "options": [{ "value": 25, "label": "25" }, { "value": 50, "label": "50" }, { "value": 100, "label": "100" }, { "value": 200, "label": "200" }] }
+    ],
+    "columns": [
+      { "key": "rank", "label": "#", "format": "index", "width": "5ch" },
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }, { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "sales-supplier-per-invoice",
+    "icon": "truck",
+    "title": "Supplier Sales per Invoice",
+    "legacy_code": "SREPT028",
+    "category": "Sales",
+    "description": "Sales grouped by supplier then invoice.",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["supplier", "invoice"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" }
+    ],
+    "columns": [
+      { "key": "supplier_name", "label": "Supplier", "width": "20ch" }, { "key": "doc_no", "label": "Doc No." },
+      { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "sales-to-trade",
+    "icon": "handshake",
+    "title": "Sales to Trade",
+    "legacy_code": "SREPT029",
+    "category": "Sales",
+    "description": "Sales grouped by customer.",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["customer"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" }
+    ],
+    "columns": [
+      { "key": "customer_name", "label": "Customer", "width": "26ch" }, { "key": "invoice_count", "label": "Invoices", "format": "number" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }, { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "sales-supplier-per-customer",
+    "icon": "users",
+    "title": "Supplier Sales per Customer",
+    "legacy_code": "SREPT030",
+    "category": "Sales",
+    "description": "Sales grouped by supplier then customer.",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["supplier", "customer"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" }
+    ],
+    "columns": [
+      { "key": "supplier_name", "label": "Supplier", "width": "18ch" }, { "key": "customer_name", "label": "Customer", "width": "22ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }, { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "sales-item-per-invoice",
+    "icon": "receipt",
+    "title": "Item Sales per Invoice",
+    "legacy_code": "SREPT031",
+    "category": "Sales",
+    "description": "Sales grouped by invoice then item.",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["invoice", "item"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" }
+    ],
+    "columns": [
+      { "key": "doc_no", "label": "Doc No." }, { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "26ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" }
+    ],
+    "totals": ["sales"]
+  },
+  {
+    "slug": "sales-customer-summary",
+    "icon": "users",
+    "title": "Customer Sales Summary",
+    "legacy_code": "SREPT032",
+    "category": "Sales",
+    "description": "Sales totals grouped by customer.",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["customer"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" }
+    ],
+    "columns": [
+      { "key": "customer_name", "label": "Customer", "width": "26ch" }, { "key": "invoice_count", "label": "Invoices", "format": "number" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }, { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "sales-supplier-per-invoice-dd",
+    "icon": "truck",
+    "title": "Supplier Sales per Invoice (Detailed)",
+    "legacy_code": "SREPT033",
+    "category": "Sales",
+    "description": "Sales grouped by supplier then invoice.",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["supplier", "invoice"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" }
+    ],
+    "columns": [
+      { "key": "supplier_name", "label": "Supplier", "width": "20ch" }, { "key": "doc_no", "label": "Doc No." },
+      { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "sales-discount-per-salesman",
+    "icon": "percent",
+    "title": "Supplier Discount per Salesman",
+    "legacy_code": "SREPT035",
+    "category": "Sales",
+    "description": "Discount grouped by salesman then supplier (salesman currently unpopulated).",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["salesman", "supplier"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" }
+    ],
+    "columns": [
+      { "key": "salesman_name", "label": "Salesman", "width": "18ch" }, { "key": "supplier_name", "label": "Supplier", "width": "18ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "discount", "label": "Discount", "format": "currency" }, { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }
+    ],
+    "totals": ["sales", "discount"]
+  },
+  {
+    "slug": "sales-supplier-per-invoice-raw",
+    "icon": "list-bullets",
+    "title": "Supplier Sales per Invoice (Raw)",
+    "legacy_code": "SREPT036",
+    "category": "Sales",
+    "description": "Raw sales-invoice lines with discount breakdown, split by who shoulders the discount (legacy DISCTAG). 'Untagged' is not a legacy option — it surfaces lines with no attribution.",
+    "builder": "si_lines",
+    "params": { "default_limit": 10000 },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "discount_charge", "type": "select", "label": "Discount Option", "default": "", "options": [{ "value": "", "label": "All" }, { "value": "INHOUSE", "label": "In-House" }, { "value": "SUPPLIER", "label": "Supplier" }, { "value": "UNTAGGED", "label": "Untagged" }] }
+    ],
+    "columns": [
+      { "key": "doc_date", "label": "Date", "format": "date" }, { "key": "doc_no", "label": "Doc No." },
+      { "key": "supplier_name", "label": "Supplier", "width": "18ch" }, { "key": "item_code", "label": "Item", "format": "mono" },
+      { "key": "item_description", "label": "Description", "width": "24ch" }, { "key": "qty", "label": "Qty", "format": "number" },
+      { "key": "price", "label": "Price", "format": "currency" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "discount_amount", "label": "Discount", "format": "currency" },
+      { "key": "discount_charge", "label": "Charge To", "width": "10ch" }
+    ],
+    "totals": ["sales"]
+  },
+  {
+    "slug": "sales-supplier-disc-raw",
+    "icon": "percent",
+    "title": "Supplier Discount per Invoice (Raw)",
+    "legacy_code": "SREPT038",
+    "category": "Sales",
+    "description": "Raw sales-invoice lines with discount breakdown, split by who shoulders the discount (legacy DISCTAG). 'Untagged' is not a legacy option — it surfaces lines with no attribution.",
+    "builder": "si_lines",
+    "params": { "default_limit": 10000 },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "discount_charge", "type": "select", "label": "Discount Option", "default": "", "options": [{ "value": "", "label": "All" }, { "value": "INHOUSE", "label": "In-House" }, { "value": "SUPPLIER", "label": "Supplier" }, { "value": "UNTAGGED", "label": "Untagged" }] }
+    ],
+    "columns": [
+      { "key": "doc_date", "label": "Date", "format": "date" }, { "key": "doc_no", "label": "Doc No." },
+      { "key": "supplier_name", "label": "Supplier", "width": "18ch" }, { "key": "item_code", "label": "Item", "format": "mono" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "gross", "label": "Gross", "format": "currency" },
+      { "key": "sales", "label": "Net", "format": "currency" }, { "key": "discount_amount", "label": "Discount", "format": "currency" },
+      { "key": "discount_charge", "label": "Charge To", "width": "10ch" }
+    ],
+    "totals": ["sales", "discount_amount"]
+  },
+  {
+    "slug": "sales-by-vendor",
+    "icon": "storefront",
+    "title": "Sales by Vendor",
+    "legacy_code": "SREPT039",
+    "category": "Sales",
+    "description": "Sales less B.O./GS returns, one row per vendor.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Vendor › Sales by Vendor",
+    "params": { "dimensions": ["supplier"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "order_by", "type": "select", "label": "Order", "default": "dimension", "options": [{ "value": "dimension", "label": "By name" }, { "value": "sales", "label": "Highest sales" }, { "value": "net", "label": "Highest net" }, { "value": "qty", "label": "Highest net qty" }] }
+    ],
+    "columns": [
+      { "key": "supplier_name", "label": "Vendor", "width": "26ch" },
+      { "key": "sales", "label": "Sales Amount", "format": "currency" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "net", "label": "Net Amount", "format": "currency" }
+    ],
+    "totals": ["sales", "ret_bo", "ret_gs", "net"]
+  },
+  {
+    "slug": "sales-by-salesman-per-supplier",
+    "icon": "user",
+    "title": "Sales per Salesman by Vendor",
+    "legacy_code": "SREPT040",
+    "category": "Sales",
+    "description": "Sales less B.O./GS returns per vendor, sectioned by salesman.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Customer, Salesman by Vendor › per Salesman",
+    "params": { "dimensions": ["salesman", "supplier"], "sections": ["salesman"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" }
+    ],
+    "columns": [
+      { "key": "salesman_name", "label": "Salesman", "width": "22ch" },
+      { "key": "supplier_name", "label": "Vendor", "width": "26ch" },
+      { "key": "sales", "label": "Sales Amount", "format": "currency" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "net", "label": "Net Amount", "format": "currency" }
+    ],
+    "totals": ["sales", "ret_bo", "ret_gs", "net"]
+  },
+  {
+    "slug": "sales-per-vendor-by-area",
+    "icon": "map-pin",
+    "title": "Sales per Vendor by Area",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "Sales less B.O./GS returns per customer area, for the selected vendors.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Vendor › by Area",
+    "params": { "dimensions": ["area"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "area", "type": "text", "label": "Area (contains)" },
+      { "key": "order_by", "type": "select", "label": "Order", "default": "dimension", "options": [{ "value": "dimension", "label": "By name" }, { "value": "sales", "label": "Highest sales" }, { "value": "net", "label": "Highest net" }, { "value": "qty", "label": "Highest net qty" }] }
+    ],
+    "columns": [
+      { "key": "area_name", "label": "Area", "width": "22ch" },
+      { "key": "sales", "label": "Sales Amount", "format": "currency" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "net", "label": "Net Amount", "format": "currency" }
+    ],
+    "totals": ["sales", "ret_bo", "ret_gs", "net"]
+  },
+  {
+    "slug": "sales-per-vendor-by-channel",
+    "icon": "storefront",
+    "title": "Sales per Vendor by Channel",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "Sales less B.O./GS returns per customer channel (customer type), for the selected vendors.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Vendor › by Channel",
+    "params": { "dimensions": ["channel"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "customer_type_id", "type": "lookup_multi", "source": "customer-types", "label": "Channel" },
+      { "key": "order_by", "type": "select", "label": "Order", "default": "dimension", "options": [{ "value": "dimension", "label": "By name" }, { "value": "sales", "label": "Highest sales" }, { "value": "net", "label": "Highest net" }, { "value": "qty", "label": "Highest net qty" }] }
+    ],
+    "columns": [
+      { "key": "channel_name", "label": "Channel", "width": "22ch" },
+      { "key": "sales", "label": "Sales Amount", "format": "currency" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "net", "label": "Net Amount", "format": "currency" }
+    ],
+    "totals": ["sales", "ret_bo", "ret_gs", "net"]
+  },
+  {
+    "slug": "sales-per-vendor-by-coverage",
+    "icon": "map-trifold",
+    "title": "Sales per Vendor by Coverage",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "Sales less B.O./GS returns per coverage (customer group), for the selected vendors.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Vendor › by Coverage",
+    "params": { "dimensions": ["coverage"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "customer_group_id", "type": "lookup_multi", "source": "customer-groups", "label": "Coverage" },
+      { "key": "order_by", "type": "select", "label": "Order", "default": "dimension", "options": [{ "value": "dimension", "label": "By name" }, { "value": "sales", "label": "Highest sales" }, { "value": "net", "label": "Highest net" }, { "value": "qty", "label": "Highest net qty" }] }
+    ],
+    "columns": [
+      { "key": "coverage_name", "label": "Coverage", "width": "18ch" },
+      { "key": "sales", "label": "Sales Amount", "format": "currency" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "net", "label": "Net Amount", "format": "currency" }
+    ],
+    "totals": ["sales", "ret_bo", "ret_gs", "net"]
+  },
+  {
+    "slug": "sales-per-vendor-by-salesman",
+    "icon": "user",
+    "title": "Sales per Vendor by Salesman",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "Sales less B.O./GS returns per salesman, for the selected vendors.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Vendor › by Salesman",
+    "params": { "dimensions": ["salesman"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "order_by", "type": "select", "label": "Order", "default": "dimension", "options": [{ "value": "dimension", "label": "By name" }, { "value": "sales", "label": "Highest sales" }, { "value": "net", "label": "Highest net" }, { "value": "qty", "label": "Highest net qty" }] }
+    ],
+    "columns": [
+      { "key": "salesman_name", "label": "Salesman", "width": "22ch" },
+      { "key": "sales", "label": "Sales Amount", "format": "currency" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "net", "label": "Net Amount", "format": "currency" }
+    ],
+    "totals": ["sales", "ret_bo", "ret_gs", "net"]
+  },
+  {
+    "slug": "sales-per-vendor-by-customer",
+    "icon": "users",
+    "title": "Sales per Vendor by Customer",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "Sales less B.O./GS returns per customer, for the selected vendors.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Vendor › by Customer",
+    "params": { "dimensions": ["customer"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" },
+      { "key": "area", "type": "text", "label": "Area (contains)" },
+      { "key": "customer_type_id", "type": "lookup_multi", "source": "customer-types", "label": "Channel" },
+      { "key": "customer_group_id", "type": "lookup_multi", "source": "customer-groups", "label": "Coverage" },
+      { "key": "order_by", "type": "select", "label": "Order", "default": "dimension", "options": [{ "value": "dimension", "label": "By name" }, { "value": "sales", "label": "Highest sales" }, { "value": "net", "label": "Highest net" }, { "value": "qty", "label": "Highest net qty" }] }
+    ],
+    "columns": [
+      { "key": "customer_name", "label": "Customer", "width": "28ch" },
+      { "key": "sales", "label": "Sales Amount", "format": "currency" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "net", "label": "Net Amount", "format": "currency" }
+    ],
+    "totals": ["sales", "ret_bo", "ret_gs", "net"]
+  },
+  {
+    "slug": "sales-by-sku-per-supplier",
+    "icon": "barcode",
+    "title": "Sales per Vendor by SKU",
+    "legacy_code": "SREPT041",
+    "category": "Sales",
+    "description": "Per-SKU sales and return quantities (B.O./GS) with packing, for the selected vendors.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Vendor › by SKU",
+    "params": { "dimensions": ["item"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "order_by", "type": "select", "label": "Order", "default": "dimension", "options": [{ "value": "dimension", "label": "By name" }, { "value": "sales", "label": "Highest sales" }, { "value": "net", "label": "Highest net" }, { "value": "qty", "label": "Highest net qty" }] }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" },
+      { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "packing", "label": "Pckng", "format": "number" },
+      { "key": "sales_qty", "label": "Sales Qty", "format": "number" },
+      { "key": "ret_qty_bo", "label": "BO Qty", "format": "number" },
+      { "key": "ret_qty_gs", "label": "GS Qty", "format": "number" },
+      { "key": "net_qty", "label": "Net Qty", "format": "number" },
+      { "key": "sales", "label": "Sales Amount", "format": "currency" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "net", "label": "Net Amount", "format": "currency" }
+    ],
+    "totals": ["sales_qty", "ret_qty_bo", "ret_qty_gs", "net_qty", "sales", "ret_bo", "ret_gs", "net"]
+  },
+  {
+    "slug": "sales-slow-moving-items",
+    "icon": "snail",
+    "title": "Slow Moving Items",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "Per-SKU net sales at or below a quantity / amount threshold — the DMIS slow-moving list; leave both blank for every SKU.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Vendor › Slow Moving Items",
+    "params": { "dimensions": ["item"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "max_qty", "type": "number", "label": "Net qty at most" },
+      { "key": "max_amount", "type": "number", "label": "Net amount at most" },
+      { "key": "order_by", "type": "select", "label": "Order", "default": "dimension", "options": [{ "value": "dimension", "label": "By name" }, { "value": "sales", "label": "Highest sales" }, { "value": "net", "label": "Highest net" }, { "value": "qty", "label": "Highest net qty" }] }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" },
+      { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "packing", "label": "Pckng", "format": "number" },
+      { "key": "sales_qty", "label": "Sales Qty", "format": "number" },
+      { "key": "ret_qty_bo", "label": "BO Qty", "format": "number" },
+      { "key": "ret_qty_gs", "label": "GS Qty", "format": "number" },
+      { "key": "net_qty", "label": "Net Qty", "format": "number" },
+      { "key": "sales", "label": "Sales Amount", "format": "currency" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "net", "label": "Net Amount", "format": "currency" }
+    ],
+    "totals": ["sales_qty", "ret_qty_bo", "ret_qty_gs", "net_qty", "sales", "ret_bo", "ret_gs", "net"]
+  },
+  {
+    "slug": "sales-transaction-log-per-vendor",
+    "icon": "list-bullets",
+    "title": "Transaction Log per Vendor",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "Every posted invoice line for the selected vendors, grouped by invoice.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Vendor › Transaction Log",
+    "params": { "dimensions": ["invoice"], "side": "sales", "mode": "lines", "sections": [{ "dimension": "invoice", "subtotal": false, "label": ["doc_date", "doc_no", "customer_name"] }] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" }
+    ],
+    "columns": [
+      { "key": "qty", "label": "Qty", "format": "number" },
+      { "key": "uom", "label": "UOM" },
+      { "key": "item_code", "label": "Item", "format": "mono" },
+      { "key": "description", "label": "Description", "width": "32ch" },
+      { "key": "amount", "label": "Net Amount", "format": "currency" },
+      { "key": "salesman_name", "label": "Salesman", "width": "22ch" }
+    ],
+    "totals": ["amount"]
+  },
+  {
+    "slug": "sales-per-customer-by-vendor",
+    "icon": "users",
+    "title": "Sales per Customer by Vendor",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "Sales less B.O./GS returns per vendor, sectioned by customer.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Customer, Salesman by Vendor › per Customer",
+    "params": { "dimensions": ["customer", "supplier"], "sections": ["customer"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" }
+    ],
+    "columns": [
+      { "key": "customer_name", "label": "Customer", "width": "28ch" },
+      { "key": "supplier_name", "label": "Vendor", "width": "26ch" },
+      { "key": "sales", "label": "Sales Amount", "format": "currency" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "net", "label": "Net Amount", "format": "currency" }
+    ],
+    "totals": ["sales", "ret_bo", "ret_gs", "net"]
+  },
+  {
+    "slug": "sales-customer-per-vendor",
+    "icon": "receipt",
+    "title": "Customer per Vendor",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "Invoice and return lines (returns negative) sectioned by customer then vendor, with subtotals.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Vendor per Customer",
+    "params": { "dimensions": ["customer", "supplier"], "mode": "lines", "sections": ["customer", "supplier"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" }
+    ],
+    "columns": [
+      { "key": "qty", "label": "Qty", "format": "number" },
+      { "key": "item_code", "label": "Item", "format": "mono" },
+      { "key": "description", "label": "Description", "width": "32ch" },
+      { "key": "amount", "label": "Amount", "format": "currency" },
+      { "key": "salesman_name", "label": "Salesman", "width": "22ch" },
+      { "key": "doc_type", "label": "Doc" },
+      { "key": "doc_no", "label": "Doc #" }
+    ],
+    "totals": ["amount"]
+  },
+  {
+    "slug": "sales-per-vendor-by-area-per-customer",
+    "icon": "map-pin",
+    "title": "Sales per Vendor by Area per Customer",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "Sales less B.O./GS returns per customer, sectioned by area with area subtotals.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Vendor by Area by Customer › per Customer",
+    "params": { "dimensions": ["area", "customer"], "sections": ["area"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "area", "type": "text", "label": "Area (contains)" },
+      { "key": "order_by", "type": "select", "label": "Order", "default": "dimension", "options": [{ "value": "dimension", "label": "By name" }, { "value": "sales", "label": "Highest sales" }, { "value": "net", "label": "Highest net" }, { "value": "qty", "label": "Highest net qty" }] }
+    ],
+    "columns": [
+      { "key": "area_name", "label": "Area", "width": "22ch" },
+      { "key": "customer_name", "label": "Customer", "width": "28ch" },
+      { "key": "sales", "label": "Sales Amount", "format": "currency" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "net", "label": "Net Amount", "format": "currency" }
+    ],
+    "totals": ["sales", "ret_bo", "ret_gs", "net"]
+  },
+  {
+    "slug": "sales-per-item-by-area-per-customer",
+    "icon": "map-pin",
+    "title": "Sales per Item by Area per Customer",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "Per-SKU sales and returns per customer, sectioned by area then customer.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Vendor by Area by Customer › per Item",
+    "params": { "dimensions": ["area", "customer", "item"], "sections": ["area", "customer"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "area", "type": "text", "label": "Area (contains)" }
+    ],
+    "columns": [
+      { "key": "area_name", "label": "Area", "width": "22ch" },
+      { "key": "customer_name", "label": "Customer", "width": "28ch" },
+      { "key": "item_code", "label": "Item", "format": "mono" },
+      { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "packing", "label": "Pckng", "format": "number" },
+      { "key": "sales_qty", "label": "Sales Qty", "format": "number" },
+      { "key": "ret_qty_bo", "label": "BO Qty", "format": "number" },
+      { "key": "ret_qty_gs", "label": "GS Qty", "format": "number" },
+      { "key": "net_qty", "label": "Net Qty", "format": "number" },
+      { "key": "sales", "label": "Sales Amount", "format": "currency" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "net", "label": "Net Amount", "format": "currency" }
+    ],
+    "totals": ["sales_qty", "ret_qty_bo", "ret_qty_gs", "net_qty", "sales", "ret_bo", "ret_gs", "net"]
+  },
+  {
+    "slug": "sales-per-vendor-per-customer-by-channel",
+    "icon": "storefront",
+    "title": "Sales per Vendor per Customer by Channel",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "Sales less B.O./GS returns per customer, sectioned by channel with channel subtotals.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Vendor per Customer by Channel › by Channel",
+    "params": { "dimensions": ["channel", "customer"], "sections": ["channel"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "customer_type_id", "type": "lookup_multi", "source": "customer-types", "label": "Channel" },
+      { "key": "order_by", "type": "select", "label": "Order", "default": "dimension", "options": [{ "value": "dimension", "label": "By name" }, { "value": "sales", "label": "Highest sales" }, { "value": "net", "label": "Highest net" }, { "value": "qty", "label": "Highest net qty" }] }
+    ],
+    "columns": [
+      { "key": "channel_name", "label": "Channel", "width": "22ch" },
+      { "key": "customer_name", "label": "Customer", "width": "28ch" },
+      { "key": "sales", "label": "Sales Amount", "format": "currency" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "net", "label": "Net Amount", "format": "currency" }
+    ],
+    "totals": ["sales", "ret_bo", "ret_gs", "net"]
+  },
+  {
+    "slug": "sales-by-item-per-salesman",
+    "icon": "user",
+    "title": "Sales Report of Item per Salesman",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "Per-SKU sales and returns per salesman, sectioned by vendor then salesman.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Vendor per Customer by Channel › Item per Salesman",
+    "params": { "dimensions": ["supplier", "salesman", "item"], "sections": ["supplier", "salesman"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" }
+    ],
+    "columns": [
+      { "key": "supplier_name", "label": "Vendor", "width": "26ch" },
+      { "key": "salesman_name", "label": "Salesman", "width": "22ch" },
+      { "key": "item_code", "label": "Item", "format": "mono" },
+      { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "packing", "label": "Pckng", "format": "number" },
+      { "key": "sales_qty", "label": "Sales Qty", "format": "number" },
+      { "key": "ret_qty_bo", "label": "BO Qty", "format": "number" },
+      { "key": "ret_qty_gs", "label": "GS Qty", "format": "number" },
+      { "key": "net_qty", "label": "Net Qty", "format": "number" },
+      { "key": "sales", "label": "Sales Amount", "format": "currency" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "net", "label": "Net Amount", "format": "currency" }
+    ],
+    "totals": ["sales_qty", "ret_qty_bo", "ret_qty_gs", "net_qty", "sales", "ret_bo", "ret_gs", "net"]
+  },
+  {
+    "slug": "sales-by-salesman-per-customer",
+    "icon": "user",
+    "title": "Sales Report by Salesman per Customer",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "Sales less B.O./GS returns per customer, sectioned by salesman with salesman subtotals.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Vendor per Customer by Channel › Salesman per Customer",
+    "params": { "dimensions": ["salesman", "customer"], "sections": ["salesman"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "order_by", "type": "select", "label": "Order", "default": "dimension", "options": [{ "value": "dimension", "label": "By name" }, { "value": "sales", "label": "Highest sales" }, { "value": "net", "label": "Highest net" }, { "value": "qty", "label": "Highest net qty" }] }
+    ],
+    "columns": [
+      { "key": "salesman_name", "label": "Salesman", "width": "22ch" },
+      { "key": "customer_name", "label": "Customer", "width": "28ch" },
+      { "key": "sales", "label": "Sales Amount", "format": "currency" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "net", "label": "Net Amount", "format": "currency" }
+    ],
+    "totals": ["sales", "ret_bo", "ret_gs", "net"]
+  },
+  {
+    "slug": "sales-per-vendor-per-customer-by-sku",
+    "icon": "barcode",
+    "title": "Sales per Vendor per Customer by SKU",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "Per-SKU sales and returns per customer, sectioned by customer with customer subtotals.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Sales Report per Vendor per Customer by Channel › SKU per Customer",
+    "params": { "dimensions": ["customer", "item"], "sections": ["customer"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" }
+    ],
+    "columns": [
+      { "key": "customer_name", "label": "Customer", "width": "28ch" },
+      { "key": "item_code", "label": "Item", "format": "mono" },
+      { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "packing", "label": "Pckng", "format": "number" },
+      { "key": "sales_qty", "label": "Sales Qty", "format": "number" },
+      { "key": "ret_qty_bo", "label": "BO Qty", "format": "number" },
+      { "key": "ret_qty_gs", "label": "GS Qty", "format": "number" },
+      { "key": "net_qty", "label": "Net Qty", "format": "number" },
+      { "key": "sales", "label": "Sales Amount", "format": "currency" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "net", "label": "Net Amount", "format": "currency" }
+    ],
+    "totals": ["sales_qty", "ret_qty_bo", "ret_qty_gs", "net_qty", "sales", "ret_bo", "ret_gs", "net"]
+  },
+  {
+    "slug": "returns-cm-tracer",
+    "icon": "arrow-u-up-left",
+    "title": "CM BO/GS Tracer",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "Posted credit memos for the selected vendors, by nature (B.O. / GS): date, CM #, source document, customer, amount.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "CM BO/GS Tracer",
+    "params": { "dimensions": ["memo"], "side": "returns" },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "doc_type", "type": "select", "label": "Nature", "options": [{ "value": "", "label": "All" }, { "value": "B.O.", "label": "B.O. (bad order)" }, { "value": "GOOD", "label": "GS (good stock)" }, { "value": "LOOSE", "label": "Loose" }] },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" }
+    ],
+    "columns": [
+      { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "doc_no", "label": "CM #" },
+      { "key": "si_number", "label": "Document" },
+      { "key": "nature", "label": "Nature" },
+      { "key": "customer_name", "label": "Customer", "width": "30ch" },
+      { "key": "ret_total", "label": "Amount", "format": "currency" }
+    ],
+    "totals": ["ret_total"]
+  },
+  {
+    "slug": "returns-per-vendor-per-customer-detailed",
+    "icon": "arrow-u-up-left",
+    "title": "Customer Return by Vendor per Customer (Detailed)",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "Every posted return line for the selected vendors, sectioned by customer with subtotals.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Customer Return by Vendor per Customer Detailed",
+    "params": { "dimensions": ["customer"], "side": "returns", "mode": "lines", "sections": ["customer"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" },
+      { "key": "doc_type", "type": "select", "label": "Nature", "options": [{ "value": "", "label": "All" }, { "value": "B.O.", "label": "B.O. (bad order)" }, { "value": "GOOD", "label": "GS (good stock)" }, { "value": "LOOSE", "label": "Loose" }] }
+    ],
+    "columns": [
+      { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "doc_no", "label": "CM #" },
+      { "key": "qty", "label": "Qty", "format": "number" },
+      { "key": "uom", "label": "UOM" },
+      { "key": "item_code", "label": "Item", "format": "mono" },
+      { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "return_type", "label": "Type" },
+      { "key": "amount", "label": "Amount", "format": "currency" },
+      { "key": "salesman_name", "label": "Salesman", "width": "20ch" }
+    ],
+    "totals": ["amount"]
+  },
+  {
+    "slug": "returns-summary-per-customer",
+    "icon": "arrow-u-up-left",
+    "title": "Returns Summary per Customer",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "B.O. and GS return amounts per customer, for the selected vendors.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Customer Return Summary-Customer / Return Summary › per Vendor by Customer",
+    "params": { "dimensions": ["customer"], "side": "returns" },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" },
+      { "key": "order_by", "type": "select", "label": "Order", "default": "dimension", "options": [{ "value": "dimension", "label": "By name" }, { "value": "sales", "label": "Highest sales" }, { "value": "net", "label": "Highest net" }, { "value": "qty", "label": "Highest net qty" }] }
+    ],
+    "columns": [
+      { "key": "customer_name", "label": "Customer", "width": "28ch" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "ret_total", "label": "Return Amount", "format": "currency" }
+    ],
+    "totals": ["ret_bo", "ret_gs", "ret_total"]
+  },
+  {
+    "slug": "returns-per-salesman-by-vendor",
+    "icon": "arrow-u-up-left",
+    "title": "Returns per Salesman by Vendor",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "B.O. and GS return amounts per vendor, sectioned by salesman.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Return Summary by (Reason) › per Salesman by Vendor",
+    "params": { "dimensions": ["salesman", "supplier"], "side": "returns", "sections": ["salesman"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" }
+    ],
+    "columns": [
+      { "key": "salesman_name", "label": "Salesman", "width": "22ch" },
+      { "key": "supplier_name", "label": "Vendor", "width": "26ch" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "ret_total", "label": "Return Amount", "format": "currency" }
+    ],
+    "totals": ["ret_bo", "ret_gs", "ret_total"]
+  },
+  {
+    "slug": "returns-per-vendor-by-item",
+    "icon": "arrow-u-up-left",
+    "title": "Returns per Vendor by Item",
+    "legacy_code": "DMIS",
+    "category": "Sales",
+    "description": "B.O. and GS return quantities and amounts per SKU, for the selected vendors.",
+    "builder": "vendor_net_sales",
+    "dmis_menu": "Return Summary by (Reason) › per Vendor by Item",
+    "params": { "dimensions": ["item"], "side": "returns" },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Vendor" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" },
+      { "key": "order_by", "type": "select", "label": "Order", "default": "dimension", "options": [{ "value": "dimension", "label": "By name" }, { "value": "sales", "label": "Highest sales" }, { "value": "net", "label": "Highest net" }, { "value": "qty", "label": "Highest net qty" }] }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" },
+      { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "packing", "label": "Pckng", "format": "number" },
+      { "key": "ret_qty_bo", "label": "BO Qty", "format": "number" },
+      { "key": "ret_qty_gs", "label": "GS Qty", "format": "number" },
+      { "key": "ret_bo", "label": "BO Returns", "format": "currency" },
+      { "key": "ret_gs", "label": "GS Returns", "format": "currency" },
+      { "key": "ret_total", "label": "Return Amount", "format": "currency" }
+    ],
+    "totals": ["ret_qty_bo", "ret_qty_gs", "ret_bo", "ret_gs", "ret_total"]
+  },
+  {
+    "slug": "sales-off-take-si",
+    "icon": "cube",
+    "title": "Items Off-take (Sales Invoice)",
+    "legacy_code": "SREPT025",
+    "category": "Sales",
+    "description": "Item off-take for store sales invoices (code 206).",
+    "builder": "item_history_aggregate",
+    "params": { "movement_codes": ["206"], "with_cost": true, "order": "supplier" },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "department_id", "type": "lookup_multi", "source": "departments", "label": "Department" },
+      { "key": "classification_id", "type": "lookup_multi", "source": "classifications", "label": "Classification" },
+      { "key": "category_id", "type": "lookup_multi", "source": "categories", "label": "Category" },
+      { "key": "sub_category_id", "type": "lookup_multi", "source": "sub-categories", "label": "Sub-Category" },
+      { "key": "item_type", "type": "lookup_multi", "source": "item-types", "label": "Item Type" },
+      { "key": "group_by", "type": "select", "label": "Grouping", "default": "item", "options": [{ "value": "item", "label": "No Grouping (per item)" }, { "value": "supplier", "label": "By Supplier" }, { "value": "department", "label": "By Department" }, { "value": "item_type", "label": "By Item Type" }] },
+      { "key": "order_by", "type": "select", "label": "Sorting", "default": "supplier", "options": [{ "value": "supplier", "label": "Supplier / Department" }, { "value": "description", "label": "Description" }, { "value": "sales", "label": "By Amount" }, { "value": "qty", "label": "By Quantity" }] },
+      { "key": "taxable", "type": "select", "label": "Tax Option", "default": "", "options": [{ "value": "", "label": "All" }, { "value": "vat", "label": "VAT" }, { "value": "nonvat", "label": "Non-VAT" }] },
+      { "key": "metric", "type": "select", "label": "Show", "default": "both", "options": [{ "value": "both", "label": "Amount & Quantity" }, { "value": "amount", "label": "Amount only" }, { "value": "qty", "label": "Quantity only" }] }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "supplier_name", "label": "Supplier", "width": "20ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }, { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "sales-off-take-truck",
+    "icon": "truck",
+    "title": "Items Off-take (Truck Invoice)",
+    "legacy_code": "SREPT026",
+    "category": "Sales",
+    "description": "Item off-take for truck sales invoices (code 217).",
+    "builder": "item_history_aggregate",
+    "params": { "movement_codes": ["217"], "with_cost": true, "order": "supplier" },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "department_id", "type": "lookup_multi", "source": "departments", "label": "Department" },
+      { "key": "classification_id", "type": "lookup_multi", "source": "classifications", "label": "Classification" },
+      { "key": "category_id", "type": "lookup_multi", "source": "categories", "label": "Category" },
+      { "key": "sub_category_id", "type": "lookup_multi", "source": "sub-categories", "label": "Sub-Category" },
+      { "key": "item_type", "type": "lookup_multi", "source": "item-types", "label": "Item Type" },
+      { "key": "group_by", "type": "select", "label": "Grouping", "default": "item", "options": [{ "value": "item", "label": "No Grouping (per item)" }, { "value": "supplier", "label": "By Supplier" }, { "value": "department", "label": "By Department" }, { "value": "item_type", "label": "By Item Type" }] },
+      { "key": "order_by", "type": "select", "label": "Sorting", "default": "supplier", "options": [{ "value": "supplier", "label": "Supplier / Department" }, { "value": "description", "label": "Description" }, { "value": "sales", "label": "By Amount" }, { "value": "qty", "label": "By Quantity" }] },
+      { "key": "taxable", "type": "select", "label": "Tax Option", "default": "", "options": [{ "value": "", "label": "All" }, { "value": "vat", "label": "VAT" }, { "value": "nonvat", "label": "Non-VAT" }] },
+      { "key": "metric", "type": "select", "label": "Show", "default": "both", "options": [{ "value": "both", "label": "Amount & Quantity" }, { "value": "amount", "label": "Amount only" }, { "value": "qty", "label": "Quantity only" }] }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "supplier_name", "label": "Supplier", "width": "20ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }, { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+  {
+    "slug": "sales-off-take-all",
+    "icon": "stack",
+    "title": "Items Off-take (SI + Truck)",
+    "legacy_code": "SREPT027",
+    "category": "Sales",
+    "description": "Item off-take for store + truck sales invoices (codes 206, 217).",
+    "builder": "item_history_aggregate",
+    "params": { "movement_codes": ["206", "217"], "with_cost": true, "order": "supplier" },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "department_id", "type": "lookup_multi", "source": "departments", "label": "Department" },
+      { "key": "classification_id", "type": "lookup_multi", "source": "classifications", "label": "Classification" },
+      { "key": "category_id", "type": "lookup_multi", "source": "categories", "label": "Category" },
+      { "key": "sub_category_id", "type": "lookup_multi", "source": "sub-categories", "label": "Sub-Category" },
+      { "key": "item_type", "type": "lookup_multi", "source": "item-types", "label": "Item Type" },
+      { "key": "group_by", "type": "select", "label": "Grouping", "default": "item", "options": [{ "value": "item", "label": "No Grouping (per item)" }, { "value": "supplier", "label": "By Supplier" }, { "value": "department", "label": "By Department" }, { "value": "item_type", "label": "By Item Type" }] },
+      { "key": "order_by", "type": "select", "label": "Sorting", "default": "supplier", "options": [{ "value": "supplier", "label": "Supplier / Department" }, { "value": "description", "label": "Description" }, { "value": "sales", "label": "By Amount" }, { "value": "qty", "label": "By Quantity" }] },
+      { "key": "taxable", "type": "select", "label": "Tax Option", "default": "", "options": [{ "value": "", "label": "All" }, { "value": "vat", "label": "VAT" }, { "value": "nonvat", "label": "Non-VAT" }] },
+      { "key": "metric", "type": "select", "label": "Show", "default": "both", "options": [{ "value": "both", "label": "Amount & Quantity" }, { "value": "amount", "label": "Amount only" }, { "value": "qty", "label": "Quantity only" }] }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "supplier_name", "label": "Supplier", "width": "20ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" }, { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "gross_profit"]
+  },
+
+  {
+    "slug": "transactions-purchase-orders",
+    "icon": "clipboard-text",
+    "title": "Purchase Order Report",
+    "legacy_code": "TREPT001",
+    "category": "Transactions",
+    "description": "Purchase order register.",
+    "builder": "generic",
+    "params": {
+      "from": "purchase_orders", "alias": "h", "deleted_at": true, "date_column": "h.doc_date",
+      "joins": [
+        { "table": "suppliers", "alias": "s", "on": ["h.supplier_id", "s.id"] },
+        { "table": "doc_statuses", "alias": "ds", "on": ["h.doc_status_id", "ds.id"] },
+        { "table": "pay_statuses", "alias": "ps", "on": ["h.pay_status_id", "ps.id"] }
+      ],
+      "status": { "column": "h.doc_status_id", "table": "doc_statuses", "param": "status", "default": null },
+      "filters": [ { "param": "supplier_id", "column": "h.supplier_id" } ],
+      "select": [
+        { "expr": "h.id", "as": "doc_no" }, { "expr": "h.doc_date", "as": "doc_date" }, { "expr": "h.ref_no", "as": "ref_no" },
+        { "expr": "s.name", "as": "supplier_name" }, { "expr": "h.po_amount", "as": "po_amount" }, { "expr": "h.po_vat", "as": "po_vat" },
+        { "expr": "h.po_qty", "as": "po_qty" }, { "expr": "ds.name", "as": "doc_status" }, { "expr": "ps.name", "as": "pay_status" }
+      ],
+      "order_by": [["h.doc_date", "asc"], ["h.id", "asc"]], "default_limit": 5000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "status", "type": "status", "label": "Status" }
+    ],
+    "columns": [
+      { "key": "doc_no", "label": "Doc No." }, { "key": "doc_date", "label": "Date", "format": "date" }, { "key": "ref_no", "label": "Ref No." },
+      { "key": "supplier_name", "label": "Supplier", "width": "22ch" }, { "key": "po_amount", "label": "Amount", "format": "currency" },
+      { "key": "po_qty", "label": "Qty", "format": "number" }, { "key": "doc_status", "label": "Status" }, { "key": "pay_status", "label": "Pay" }
+    ],
+    "totals": ["po_amount"]
+  },
+  {
+    "slug": "transactions-stock-receiving",
+    "icon": "warehouse",
+    "title": "Stock Receiving Report",
+    "legacy_code": "TREPT002",
+    "category": "Transactions",
+    "description": "Stock receiving register.",
+    "builder": "generic",
+    "params": {
+      "from": "stock_receivings", "alias": "h", "deleted_at": true, "date_column": "h.rr_date",
+      "joins": [
+        { "table": "suppliers", "alias": "s", "on": ["h.supplier_id", "s.id"] },
+        { "table": "doc_statuses", "alias": "ds", "on": ["h.doc_status_id", "ds.id"] },
+        { "table": "pay_statuses", "alias": "ps", "on": ["h.pay_status_id", "ps.id"] }
+      ],
+      "status": { "column": "h.doc_status_id", "table": "doc_statuses", "param": "status", "default": null },
+      "filters": [ { "param": "supplier_id", "column": "h.supplier_id" }, { "param": "doc_type", "column": "h.doc_type" } ],
+      "select": [
+        { "expr": "h.id", "as": "doc_no" }, { "expr": "h.rr_date", "as": "rr_date" }, { "expr": "h.ref_no", "as": "ref_no" },
+        { "expr": "s.name", "as": "supplier_name" }, { "expr": "h.rr_amount", "as": "rr_amount" }, { "expr": "h.rr_qty", "as": "rr_qty" },
+        { "expr": "h.doc_type", "as": "doc_type" }, { "expr": "ds.name", "as": "doc_status" }, { "expr": "ps.name", "as": "pay_status" }
+      ],
+      "order_by": [["h.rr_date", "asc"], ["h.id", "asc"]], "default_limit": 5000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "status", "type": "status", "label": "Status" }
+    ],
+    "columns": [
+      { "key": "doc_no", "label": "Doc No." }, { "key": "rr_date", "label": "Date", "format": "date" }, { "key": "ref_no", "label": "Ref No." },
+      { "key": "supplier_name", "label": "Supplier", "width": "22ch" }, { "key": "rr_amount", "label": "Amount", "format": "currency" },
+      { "key": "rr_qty", "label": "Qty", "format": "number" }, { "key": "doc_type", "label": "Type" }, { "key": "doc_status", "label": "Status" }
+    ],
+    "totals": ["rr_amount"]
+  },
+  {
+    "slug": "transactions-return-to-supplier",
+    "icon": "arrow-arc-left",
+    "title": "Return to Supplier Report",
+    "legacy_code": "TREPT003",
+    "category": "Transactions",
+    "description": "Supplier debit/return vouchers (legacy TSP → vouchers).",
+    "builder": "generic",
+    "params": {
+      "from": "vouchers", "alias": "h", "deleted_at": true, "date_column": "h.date",
+      "joins": [ { "table": "doc_statuses", "alias": "ds", "on": ["h.doc_status_id", "ds.id"] } ],
+      "status": { "column": "h.doc_status_id", "table": "doc_statuses", "param": "status", "default": null },
+      "filters": [ { "param": "vendor_id", "column": "h.vendor_id" } ],
+      "select": [
+        { "expr": "h.legacy_voucher_no", "as": "doc_no" }, { "expr": "h.date", "as": "doc_date" }, { "expr": "h.pay_to", "as": "supplier_name" },
+        { "expr": "h.invoice_no", "as": "invoice_no" }, { "expr": "h.invoice_amount", "as": "invoice_amount" }, { "expr": "h.amount", "as": "amount" },
+        { "expr": "ds.name", "as": "doc_status" }
+      ],
+      "order_by": [["h.date", "asc"], ["h.id", "asc"]], "default_limit": 5000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "status", "type": "status", "label": "Status" }
+    ],
+    "columns": [
+      { "key": "doc_no", "label": "Voucher No." }, { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "supplier_name", "label": "Supplier", "width": "22ch" }, { "key": "invoice_no", "label": "Invoice No." },
+      { "key": "invoice_amount", "label": "Due", "format": "currency" }, { "key": "amount", "label": "Amount", "format": "currency" },
+      { "key": "doc_status", "label": "Status" }
+    ],
+    "totals": ["amount"]
+  },
+  {
+    "slug": "transactions-payment-to-supplier",
+    "icon": "hand-coins",
+    "title": "Payment to Supplier Report",
+    "legacy_code": "TREPT004",
+    "category": "Transactions",
+    "description": "Supplier payment vouchers.",
+    "builder": "generic",
+    "params": {
+      "from": "vouchers", "alias": "h", "deleted_at": true, "date_column": "h.date",
+      "joins": [ { "table": "doc_statuses", "alias": "ds", "on": ["h.doc_status_id", "ds.id"] } ],
+      "status": { "column": "h.doc_status_id", "table": "doc_statuses", "param": "status", "default": null },
+      "filters": [ { "param": "vendor_id", "column": "h.vendor_id" } ],
+      "select": [
+        { "expr": "h.legacy_voucher_no", "as": "doc_no" }, { "expr": "h.date", "as": "doc_date" }, { "expr": "h.pay_to", "as": "supplier_name" },
+        { "expr": "h.invoice_no", "as": "invoice_no" }, { "expr": "h.invoice_amount", "as": "invoice_amount" }, { "expr": "h.deduction_amount", "as": "deduction_amount" },
+        { "expr": "h.ewt_amount", "as": "ewt_amount" }, { "expr": "h.check_no", "as": "check_no" }, { "expr": "h.check_amount", "as": "check_amount" },
+        { "expr": "h.check_date", "as": "check_date" }, { "expr": "ds.name", "as": "doc_status" }
+      ],
+      "order_by": [["h.date", "asc"], ["h.id", "asc"]], "default_limit": 5000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "status", "type": "status", "label": "Status" }
+    ],
+    "columns": [
+      { "key": "doc_no", "label": "Voucher No." }, { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "supplier_name", "label": "Supplier", "width": "20ch" }, { "key": "invoice_amount", "label": "Invoice Amt", "format": "currency" },
+      { "key": "deduction_amount", "label": "Deduction", "format": "currency" }, { "key": "ewt_amount", "label": "EWT", "format": "currency" },
+      { "key": "check_no", "label": "Check No." }, { "key": "check_amount", "label": "Check Amt", "format": "currency" }, { "key": "doc_status", "label": "Status" }
+    ],
+    "totals": ["check_amount"]
+  },
+  {
+    "slug": "transactions-sales-invoices",
+    "icon": "invoice",
+    "title": "Sales Invoice Report",
+    "legacy_code": "TREPT005",
+    "category": "Transactions",
+    "description": "Sales invoice register.",
+    "builder": "generic",
+    "params": {
+      "from": "sales_invoices", "alias": "h", "deleted_at": true, "date_column": "h.doc_date",
+      "joins": [
+        { "table": "customers", "alias": "c", "on": ["h.customer_id", "c.id"] },
+        { "table": "doc_statuses", "alias": "ds", "on": ["h.doc_status_id", "ds.id"] },
+        { "table": "pay_statuses", "alias": "ps", "on": ["h.pay_status_id", "ps.id"] }
+      ],
+      "status": { "column": "h.doc_status_id", "table": "doc_statuses", "param": "status", "default": null },
+      "pay_status": { "column": "h.pay_status_id", "table": "pay_statuses", "param": "pay_status", "default": null },
+      "filters": [ { "param": "customer_id", "column": "h.customer_id" } ],
+      "select": [
+        { "expr": "h.id", "as": "doc_no" }, { "expr": "h.si_number", "as": "si_number" }, { "expr": "h.doc_date", "as": "doc_date" },
+        { "expr": "h.company", "as": "company" }, { "expr": "c.area_name", "as": "area_name" }, { "expr": "h.si_amount", "as": "si_amount" },
+        { "expr": "h.si_qty", "as": "si_qty" }, { "expr": "h.location", "as": "location" }, { "expr": "ds.name", "as": "doc_status" }, { "expr": "ps.name", "as": "pay_status" }
+      ],
+      "order_by": [["h.doc_date", "asc"], ["h.id", "asc"]], "default_limit": 5000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" },
+      { "key": "status", "type": "status", "label": "Status" },
+      { "key": "pay_status", "type": "pay_status", "label": "Pay Status" }
+    ],
+    "columns": [
+      { "key": "doc_no", "label": "Doc No." }, { "key": "si_number", "label": "SI No." }, { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "company", "label": "Company", "width": "24ch" }, { "key": "area_name", "label": "Area", "width": "16ch" },
+      { "key": "si_amount", "label": "Amount", "format": "currency" }, { "key": "si_qty", "label": "Qty", "format": "number" },
+      { "key": "doc_status", "label": "Status" }, { "key": "pay_status", "label": "Pay" }
+    ],
+    "totals": ["si_amount"]
+  },
+  {
+    "slug": "transactions-return-from-customer",
+    "icon": "arrow-u-down-left",
+    "title": "Return from Customer Report",
+    "legacy_code": "TREPT006",
+    "category": "Transactions",
+    "description": "Credit memo (return from customer) register.",
+    "builder": "generic",
+    "params": {
+      "from": "credit_memos", "alias": "h", "deleted_at": true, "date_column": "h.cm_date",
+      "joins": [
+        { "table": "customers", "alias": "c", "on": ["h.customer_id", "c.id"] },
+        { "table": "doc_statuses", "alias": "ds", "on": ["h.doc_status_id", "ds.id"] },
+        { "table": "pay_statuses", "alias": "ps", "on": ["h.pay_status_id", "ps.id"] }
+      ],
+      "status": { "column": "h.doc_status_id", "table": "doc_statuses", "param": "status", "default": null },
+      "filters": [ { "param": "customer_id", "column": "h.customer_id" } ],
+      "select": [
+        { "expr": "h.id", "as": "doc_no" }, { "expr": "h.cm_date", "as": "cm_date" }, { "expr": "h.si_number", "as": "si_number" },
+        { "expr": "h.company", "as": "company" }, { "expr": "h.cm_amount", "as": "cm_amount" }, { "expr": "h.cm_qty", "as": "cm_qty" },
+        { "expr": "h.doc_type", "as": "doc_type" }, { "expr": "ds.name", "as": "doc_status" }, { "expr": "ps.name", "as": "pay_status" }
+      ],
+      "order_by": [["h.cm_date", "asc"], ["h.id", "asc"]], "default_limit": 5000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" },
+      { "key": "status", "type": "status", "label": "Status" }
+    ],
+    "columns": [
+      { "key": "doc_no", "label": "Doc No." }, { "key": "cm_date", "label": "Date", "format": "date" }, { "key": "si_number", "label": "SI No." },
+      { "key": "company", "label": "Company", "width": "24ch" }, { "key": "cm_amount", "label": "Amount", "format": "currency" },
+      { "key": "cm_qty", "label": "Qty", "format": "number" }, { "key": "doc_status", "label": "Status" }, { "key": "pay_status", "label": "Pay" }
+    ],
+    "totals": ["cm_amount"]
+  },
+  {
+    "slug": "transactions-payment-from-customer",
+    "icon": "money",
+    "title": "Payment from Customer Report",
+    "legacy_code": "TREPT007",
+    "category": "Transactions",
+    "description": "Customer payments with applied-invoice lines.",
+    "builder": "payment_from_customer",
+    "params": { "default_limit": 5000 },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "customer_code", "type": "text", "label": "Customer Code" }
+    ],
+    "columns": [
+      { "key": "doc_no", "label": "Doc No." }, { "key": "doc_date", "label": "Date", "format": "date" }, { "key": "collector_code", "label": "Collector" },
+      { "key": "amount_paid", "label": "Paid", "format": "currency" }, { "key": "amount_ar", "label": "AR", "format": "currency" },
+      { "key": "pay_cash", "label": "Cash", "format": "currency" }, { "key": "pay_check", "label": "Check", "format": "currency" }, { "key": "doc_status", "label": "Status" }
+    ],
+    "totals": ["amount_paid"]
+  },
+  {
+    "slug": "transactions-customer-payment-detail",
+    "icon": "coins",
+    "title": "Customer Payment Detail Report",
+    "legacy_code": "TREPT009",
+    "category": "Transactions",
+    "description": "Customer payments by mode.",
+    "builder": "generic",
+    "params": {
+      "from": "ar_payments", "alias": "h", "deleted_at": true, "date_column": "h.doc_date",
+      "select": [
+        { "expr": "h.id", "as": "doc_no" }, { "expr": "h.doc_date", "as": "doc_date" }, { "expr": "h.collector_code", "as": "collector_code" },
+        { "expr": "h.pay_cash", "as": "pay_cash" }, { "expr": "h.pay_check", "as": "pay_check" }, { "expr": "h.pay_cm", "as": "pay_cm" },
+        { "expr": "h.pay_cn", "as": "pay_cn" }, { "expr": "h.rs_cash", "as": "rs_cash" }, { "expr": "h.rs_check", "as": "rs_check" }, { "expr": "h.amount_paid", "as": "amount_paid" }
+      ],
+      "order_by": [["h.collector_code", "asc"], ["h.doc_date", "asc"]], "default_limit": 5000
+    },
+    "filters": [ { "key": "period", "type": "date_range", "label": "Period" } ],
+    "columns": [
+      { "key": "doc_no", "label": "Doc No." }, { "key": "doc_date", "label": "Date", "format": "date" }, { "key": "collector_code", "label": "Collector" },
+      { "key": "pay_cash", "label": "Cash", "format": "currency" }, { "key": "pay_check", "label": "Check", "format": "currency" },
+      { "key": "pay_cm", "label": "CM", "format": "currency" }, { "key": "pay_cn", "label": "CN", "format": "currency" }, { "key": "amount_paid", "label": "Total", "format": "currency" }
+    ],
+    "totals": ["amount_paid"]
+  },
+  {
+    "slug": "transactions-location-transfers",
+    "icon": "arrows-left-right",
+    "title": "Location Transfer Report",
+    "legacy_code": "TREPT011",
+    "category": "Transactions",
+    "description": "Location transfer register.",
+    "builder": "generic",
+    "params": {
+      "from": "location_transfers", "alias": "h", "deleted_at": true, "date_column": "h.doc_date",
+      "joins": [ { "table": "doc_statuses", "alias": "ds", "on": ["h.doc_status_id", "ds.id"] } ],
+      "status": { "column": "h.doc_status_id", "table": "doc_statuses", "param": "status", "default": null },
+      "select": [
+        { "expr": "h.id", "as": "doc_no" }, { "expr": "h.doc_date", "as": "doc_date" }, { "expr": "h.from_location", "as": "from_location" },
+        { "expr": "h.to_location", "as": "to_location" }, { "expr": "h.doc_amount", "as": "doc_amount" }, { "expr": "h.doc_qty", "as": "doc_qty" },
+        { "expr": "h.doc_type", "as": "doc_type" }, { "expr": "ds.name", "as": "doc_status" }
+      ],
+      "order_by": [["h.doc_date", "asc"], ["h.id", "asc"]], "default_limit": 5000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "status", "type": "status", "label": "Status" }
+    ],
+    "columns": [
+      { "key": "doc_no", "label": "Doc No." }, { "key": "doc_date", "label": "Date", "format": "date" }, { "key": "from_location", "label": "From" },
+      { "key": "to_location", "label": "To" }, { "key": "doc_amount", "label": "Amount", "format": "currency" }, { "key": "doc_qty", "label": "Qty", "format": "number" },
+      { "key": "doc_status", "label": "Status" }
+    ],
+    "totals": ["doc_amount"]
+  },
+  {
+    "slug": "transactions-ar-aging",
+    "icon": "hourglass",
+    "title": "Aging of A/R Report",
+    "legacy_code": "TREPT013",
+    "category": "Transactions",
+    "description": "Open posted invoices bucketed by days overdue, per customer.",
+    "builder": "ar_aging",
+    "params": {},
+    "filters": [
+      { "key": "as_of_date", "type": "date", "label": "As of date" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" }
+    ],
+    "columns": [
+      { "key": "company", "label": "Company", "width": "26ch" }, { "key": "not_due", "label": "Not Due", "format": "currency" },
+      { "key": "days_1_30", "label": "1–30", "format": "currency" }, { "key": "days_31_60", "label": "31–60", "format": "currency" },
+      { "key": "days_61_90", "label": "61–90", "format": "currency" }, { "key": "over_90", "label": "Over 90", "format": "currency" },
+      { "key": "total", "label": "Total", "format": "currency" }, { "key": "invoice_count", "label": "Invoices", "format": "number" }
+    ],
+    "totals": ["not_due", "days_1_30", "days_31_60", "days_61_90", "over_90", "total"]
+  },
+  {
+    "slug": "transactions-collection-list",
+    "icon": "file-text",
+    "title": "Collection List / Statement of Account",
+    "legacy_code": "TREPT014",
+    "category": "Transactions",
+    "description": "Open posted invoices per customer.",
+    "builder": "generic",
+    "params": {
+      "from": "sales_invoices", "alias": "h", "deleted_at": true,
+      "joins": [ { "table": "customers", "alias": "c", "on": ["h.customer_id", "c.id"] } ],
+      "where": [ { "column": "h.balance", "op": ">", "value": 0 }, { "column": "h.doc_status_id", "op": "in_status", "value": ["POSTED"] } ],
+      "filters": [ { "param": "customer_id", "column": "h.customer_id" }, { "param": "area_code", "column": "c.area_code" } ],
+      "select": [
+        { "expr": "h.id", "as": "doc_no" }, { "expr": "h.si_number", "as": "si_number" }, { "expr": "h.si_date", "as": "si_date" },
+        { "expr": "h.due_date", "as": "due_date" }, { "expr": "h.si_amount", "as": "si_amount" }, { "expr": "h.pay_amount", "as": "pay_amount" },
+        { "expr": "h.balance", "as": "balance" }, { "expr": "h.company", "as": "company" }, { "expr": "c.area_name", "as": "area_name" }
+      ],
+      "order_by": [["h.customer_id", "asc"], ["h.si_date", "asc"]], "default_limit": 20000
+    },
+    "filters": [
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" }
+    ],
+    "columns": [
+      { "key": "doc_no", "label": "Doc No." }, { "key": "si_number", "label": "SI No." }, { "key": "si_date", "label": "SI Date", "format": "date" },
+      { "key": "due_date", "label": "Due", "format": "date" }, { "key": "company", "label": "Company", "width": "24ch" },
+      { "key": "si_amount", "label": "Amount", "format": "currency" }, { "key": "pay_amount", "label": "Paid", "format": "currency" }, { "key": "balance", "label": "Balance", "format": "currency" }
+    ],
+    "totals": ["balance"]
+  },
+  {
+    "slug": "transactions-stock-receiving-per-supplier",
+    "icon": "warehouse",
+    "title": "Stock Receiving per Supplier",
+    "legacy_code": "TREPT015",
+    "category": "Transactions",
+    "description": "Receiving totals grouped by supplier.",
+    "builder": "stock_receiving_per_supplier",
+    "params": {},
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "status", "type": "status", "label": "Status" }
+    ],
+    "columns": [
+      { "key": "supplier_name", "label": "Supplier", "width": "26ch" }, { "key": "document_count", "label": "Documents", "format": "number" },
+      { "key": "total_qty", "label": "Qty", "format": "number" }, { "key": "total_amount", "label": "Amount", "format": "currency" }
+    ],
+    "totals": ["total_amount"]
+  },
+  {
+    "slug": "transactions-cm-raw-per-supplier",
+    "icon": "arrow-u-down-left",
+    "title": "Supplier per Credit-Memo (Raw)",
+    "legacy_code": "SREPT037",
+    "category": "Transactions",
+    "description": "Credit-memo lines attributed to the item's supplier.",
+    "builder": "generic",
+    "params": {
+      "from": "credit_memo_items", "alias": "l", "date_column": "h.cm_date",
+      "joins": [
+        { "table": "credit_memos", "alias": "h", "on": ["l.credit_memo_id", "h.id"], "type": "inner" },
+        { "table": "items", "alias": "i", "on": ["l.item_id", "i.id"] },
+        { "table": "suppliers", "alias": "s", "on": ["i.supplier_id", "s.id"] },
+        { "table": "customers", "alias": "c", "on": ["h.customer_id", "c.id"] }
+      ],
+      "status": { "column": "h.doc_status_id", "table": "doc_statuses", "param": "status", "default": null },
+      "where": [ { "column": "h.deleted_at", "op": "null" } ],
+      "filters": [ { "param": "supplier_id", "column": "i.supplier_id" } ],
+      "select": [
+        { "expr": "h.cm_date", "as": "cm_date" }, { "expr": "h.id", "as": "doc_no" }, { "expr": "c.name", "as": "customer_name" },
+        { "expr": "s.name", "as": "supplier_name" }, { "expr": "i.code", "as": "item_code" }, { "expr": "l.item_description", "as": "item_description" },
+        { "expr": "l.qty", "as": "qty" }, { "expr": "l.amount", "as": "sales" }, { "expr": "l.discount_amount", "as": "discount_amount" }, { "expr": "l.net_cost", "as": "cost" }
+      ],
+      "order_by": [["s.name", "asc"], ["h.cm_date", "asc"]], "default_limit": 10000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" }
+    ],
+    "columns": [
+      { "key": "cm_date", "label": "Date", "format": "date" }, { "key": "doc_no", "label": "Doc No." }, { "key": "supplier_name", "label": "Supplier", "width": "18ch" },
+      { "key": "customer_name", "label": "Customer", "width": "20ch" }, { "key": "item_code", "label": "Item", "format": "mono" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "sales", "label": "Returns", "format": "currency" }, { "key": "cost", "label": "Cost", "format": "currency" }
+    ],
+    "totals": ["sales"]
+  },
+
+  {
+    "slug": "inventory-cost",
+    "icon": "package",
+    "title": "Inventory Cost Report",
+    "legacy_code": "IREPT001",
+    "category": "Inventory",
+    "description": "On-hand qty × cost per item.",
+    "builder": "inventory_cost",
+    "params": { "default_limit": 20000 },
+    "filters": [
+      { "key": "location", "type": "text", "label": "Location" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "stocks", "type": "stock_sign", "label": "Stocks" }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "department_name", "label": "Dept", "width": "16ch" }, { "key": "supplier_name", "label": "Supplier", "width": "18ch" },
+      { "key": "stocks", "label": "Stocks", "format": "number" }, { "key": "supplier_cost", "label": "Cost", "format": "currency" },
+      { "key": "total_cost", "label": "Total Cost", "format": "currency" }
+    ],
+    "totals": ["total_cost"]
+  },
+  {
+    "slug": "inventory-count-per-location",
+    "icon": "map-trifold",
+    "title": "Inventory Count Sheet (Per Location)",
+    "legacy_code": "IREPT002",
+    "category": "Inventory",
+    "description": "Count sheet for a single location.",
+    "builder": "generic",
+    "params": {
+      "from": "stock_locations", "alias": "sl",
+      "joins": [
+        { "table": "items", "alias": "i", "on": ["i.code", "sl.legacy_item_code"], "type": "inner" },
+        { "table": "departments", "alias": "d", "on": ["i.department_id", "d.id"] },
+        { "table": "suppliers", "alias": "s", "on": ["i.supplier_id", "s.id"] }
+      ],
+      "filters": [ { "param": "location", "column": "sl.legacy_location" }, { "param": "supplier_id", "column": "i.supplier_id" } ],
+      "stock_sign_expr": "sl.stocks",
+      "select": [
+        { "expr": "sl.legacy_location", "as": "location" }, { "expr": "i.code", "as": "item_code" }, { "expr": "i.description", "as": "description" },
+        { "expr": "i.order_uom", "as": "order_uom" }, { "expr": "d.name", "as": "department_name" }, { "expr": "s.name", "as": "supplier_name" },
+        { "expr": "sl.stocks", "as": "stocks" }, { "expr": "i.supplier_cost", "as": "supplier_cost" }
+      ],
+      "order_by": [["sl.legacy_location", "asc"], ["s.name", "asc"], ["i.code", "asc"]], "default_limit": 50000
+    },
+    "filters": [
+      { "key": "location", "type": "text", "label": "Location" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "stocks", "type": "stock_sign", "label": "Stocks" }
+    ],
+    "columns": [
+      { "key": "location", "label": "Location" }, { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "department_name", "label": "Dept", "width": "16ch" }, { "key": "supplier_name", "label": "Supplier", "width": "18ch" },
+      { "key": "stocks", "label": "Stocks", "format": "number" }, { "key": "supplier_cost", "label": "Cost", "format": "currency" }
+    ],
+    "totals": []
+  },
+  {
+    "slug": "inventory-physical-variance",
+    "icon": "scales",
+    "title": "Physical Inventory Variance Report",
+    "legacy_code": "IREPT004",
+    "category": "Inventory",
+    "description": "Counted vs system quantity variance.",
+    "builder": "generic",
+    "params": {
+      "from": "physical_inventory_items", "alias": "l", "date_column": "h.doc_date",
+      "joins": [
+        { "table": "physical_inventories", "alias": "h", "on": ["l.physical_inventory_id", "h.id"], "type": "inner" },
+        { "table": "items", "alias": "i", "on": ["l.item_id", "i.id"] },
+        { "table": "suppliers", "alias": "s", "on": ["l.supplier_id", "s.id"] }
+      ],
+      "status": { "column": "h.doc_status_id", "table": "doc_statuses", "param": "status", "default": null },
+      "where": [ { "column": "h.deleted_at", "op": "null" }, { "column": "l.variance", "op": "!=", "value": 0, "when_param": "variance_only" } ],
+      "filters": [ { "param": "supplier_id", "column": "l.supplier_id" } ],
+      "select": [
+        { "expr": "h.id", "as": "doc_no" }, { "expr": "h.doc_date", "as": "doc_date" }, { "expr": "i.code", "as": "item_code" },
+        { "expr": "l.item_description", "as": "item_description" }, { "expr": "s.name", "as": "supplier_name" }, { "expr": "l.uom", "as": "uom" },
+        { "expr": "l.system_qty", "as": "system_qty" }, { "expr": "l.counted_qty", "as": "counted_qty" }, { "expr": "l.variance", "as": "variance" },
+        { "expr": "l.unit_cost", "as": "unit_cost" }, { "raw": "round((l.variance * coalesce(l.unit_cost, 0))::numeric, 2)", "as": "variance_value" }
+      ],
+      "order_by": [["h.doc_date", "asc"], ["h.id", "asc"], ["l.line_number", "asc"]], "default_limit": 5000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "variance_only", "type": "boolean", "label": "Variance only" }
+    ],
+    "columns": [
+      { "key": "doc_no", "label": "Doc No." }, { "key": "doc_date", "label": "Date", "format": "date" }, { "key": "item_code", "label": "Item", "format": "mono" },
+      { "key": "item_description", "label": "Description", "width": "26ch" }, { "key": "system_qty", "label": "System", "format": "number" },
+      { "key": "counted_qty", "label": "Counted", "format": "number" }, { "key": "variance", "label": "Variance", "format": "number" }, { "key": "variance_value", "label": "Variance Value", "format": "currency" }
+    ],
+    "totals": ["variance_value"]
+  },
+  {
+    "slug": "inventory-count-all-locations",
+    "icon": "stack",
+    "title": "Inventory Count Sheet (All Locations)",
+    "legacy_code": "IREPT006",
+    "category": "Inventory",
+    "description": "Count sheet from item-master stock columns.",
+    "builder": "generic",
+    "params": {
+      "from": "items", "alias": "i",
+      "joins": [
+        { "table": "departments", "alias": "d", "on": ["i.department_id", "d.id"] },
+        { "table": "suppliers", "alias": "s", "on": ["i.supplier_id", "s.id"] }
+      ],
+      "where": [ { "column": "i.inactive", "op": "=", "value": false } ],
+      "filters": [ { "param": "supplier_id", "column": "i.supplier_id" }, { "param": "department_id", "column": "i.department_id" } ],
+      "stock_sign_expr": "(coalesce(i.stock_selling_area, 0) + coalesce(i.stock_stockroom, 0))",
+      "select": [
+        { "expr": "i.code", "as": "item_code" }, { "expr": "i.description", "as": "description" }, { "expr": "i.order_uom", "as": "order_uom" },
+        { "expr": "d.name", "as": "department_name" }, { "expr": "s.name", "as": "supplier_name" }, { "expr": "i.stock_selling_area", "as": "stock_selling_area" },
+        { "expr": "i.stock_stockroom", "as": "stock_stockroom" }, { "expr": "i.stock_bad_order", "as": "stock_bad_order" }, { "expr": "i.supplier_cost", "as": "supplier_cost" },
+        { "raw": "(coalesce(i.stock_selling_area, 0) + coalesce(i.stock_stockroom, 0))", "as": "total_stock" }
+      ],
+      "order_by": [["s.name", "asc"], ["i.code", "asc"]], "default_limit": 20000
+    },
+    "filters": [
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "department_id", "type": "lookup_multi", "source": "departments", "label": "Department" },
+      { "key": "stocks", "type": "stock_sign", "label": "Stocks" }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "department_name", "label": "Dept", "width": "16ch" }, { "key": "supplier_name", "label": "Supplier", "width": "18ch" },
+      { "key": "stock_selling_area", "label": "Selling", "format": "number" }, { "key": "stock_stockroom", "label": "Stockroom", "format": "number" },
+      { "key": "total_stock", "label": "Total", "format": "number" }, { "key": "supplier_cost", "label": "Cost", "format": "currency" }
+    ],
+    "totals": []
+  },
+
+  {
+    "slug": "master-items-price-list",
+    "icon": "tag",
+    "title": "Items Price List",
+    "legacy_code": "MREPT001",
+    "category": "Master",
+    "description": "Item price list at a selected price level.",
+    "builder": "master_items_price_list",
+    "params": { "default_limit": 20000 },
+    "filters": [
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "department_id", "type": "lookup_multi", "source": "departments", "label": "Department" },
+      { "key": "price_level", "type": "select", "label": "Price Option", "default": 1, "options": [{ "value": "all", "label": "All Levels" }, { "value": 1, "label": "Price #1" }, { "value": 2, "label": "Price #2" }, { "value": 3, "label": "Price #3" }, { "value": 4, "label": "Price #4" }, { "value": 5, "label": "Price #5" }, { "value": 6, "label": "Price #6" }, { "value": 7, "label": "Price #7" }] },
+      { "key": "classification_id", "type": "lookup_multi", "source": "classifications", "label": "Classification" },
+      { "key": "category_id", "type": "lookup_multi", "source": "categories", "label": "Category" },
+      { "key": "sub_category_id", "type": "lookup_multi", "source": "sub-categories", "label": "Sub-Category" },
+      { "key": "item_type", "type": "lookup_multi", "source": "item-types", "label": "Item Type" }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "supplier_name", "label": "Supplier", "width": "18ch" }, { "key": "order_uom", "label": "UOM" },
+      { "key": "piece_price", "label": "Piece", "format": "currency" }, { "key": "case_price", "label": "Case", "format": "currency" },
+      { "key": "whole_price", "label": "Whole", "format": "currency" }, { "key": "supplier_cost", "label": "Cost", "format": "currency" }
+    ],
+    "totals": []
+  },
+  {
+    "slug": "master-customers-list",
+    "icon": "address-book",
+    "title": "Customers List",
+    "legacy_code": "MREPT002",
+    "category": "Master",
+    "description": "Customer master list.",
+    "builder": "generic",
+    "params": {
+      "from": "customers", "alias": "c",
+      "joins": [
+        { "table": "customer_types", "alias": "ct", "on": ["c.customer_type_id", "ct.id"] },
+        { "table": "customer_groups", "alias": "cg", "on": ["c.customer_group_id", "cg.id"] },
+        { "table": "salesmen", "alias": "sm", "on": ["c.salesman_id", "sm.id"] }
+      ],
+      "where": [ { "column": "c.status", "op": "=", "value": "ACTIVE", "unless_param": "include_inactive" } ],
+      "filters": [ { "param": "customer_group_id", "column": "c.customer_group_id" }, { "param": "area_code", "column": "c.area_code" } ],
+      "select": [
+        { "expr": "c.code", "as": "customer_code" }, { "expr": "c.name", "as": "name" }, { "expr": "c.area_name", "as": "area_name" },
+        { "expr": "ct.name", "as": "customer_type" }, { "expr": "cg.name", "as": "customer_group" }, { "expr": "sm.name", "as": "salesman_name" },
+        { "expr": "c.terms", "as": "terms" }, { "expr": "c.credit_limit", "as": "credit_limit" }, { "expr": "c.status", "as": "status" }
+      ],
+      "order_by": [["c.name", "asc"]], "default_limit": 30000
+    },
+    "filters": [
+      { "key": "customer_group_id", "type": "lookup_multi", "source": "customer-groups", "label": "Group" },
+      { "key": "include_inactive", "type": "boolean", "label": "Include inactive" }
+    ],
+    "columns": [
+      { "key": "customer_code", "label": "Code", "format": "mono" }, { "key": "name", "label": "Name", "width": "28ch" }, { "key": "area_name", "label": "Area", "width": "16ch" },
+      { "key": "customer_type", "label": "Type" }, { "key": "customer_group", "label": "Group" }, { "key": "salesman_name", "label": "Salesman", "width": "16ch" },
+      { "key": "terms", "label": "Terms" }, { "key": "credit_limit", "label": "Credit Limit", "format": "currency" }, { "key": "status", "label": "Status" }
+    ],
+    "totals": []
+  },
+  {
+    "slug": "master-items-category",
+    "icon": "squares-four",
+    "title": "Items Category",
+    "legacy_code": "MREPT006",
+    "category": "Master",
+    "description": "Categorized items (alt_code flag = Y).",
+    "builder": "generic",
+    "params": {
+      "from": "items", "alias": "i",
+      "joins": [
+        { "table": "departments", "alias": "d", "on": ["i.department_id", "d.id"] },
+        { "table": "suppliers", "alias": "s", "on": ["i.supplier_id", "s.id"] }
+      ],
+      "where": [ { "column": "i.alt_code", "op": "=", "value": "Y" } ],
+      "filters": [ { "param": "supplier_id", "column": "i.supplier_id" }, { "param": "department_id", "column": "i.department_id" } ],
+      "select": [
+        { "expr": "i.code", "as": "item_code" }, { "expr": "i.alt_code", "as": "alt_code" }, { "expr": "i.description", "as": "description" },
+        { "expr": "d.name", "as": "department_name" }, { "expr": "s.name", "as": "supplier_name" }
+      ],
+      "order_by": [["s.name", "asc"], ["i.code", "asc"]], "default_limit": 20000
+    },
+    "filters": [
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "department_id", "type": "lookup_multi", "source": "departments", "label": "Department" }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "alt_code", "label": "Flag" }, { "key": "description", "label": "Description", "width": "34ch" },
+      { "key": "department_name", "label": "Dept", "width": "16ch" }, { "key": "supplier_name", "label": "Supplier", "width": "20ch" }
+    ],
+    "totals": []
+  },
+  {
+    "slug": "master-customers-discount",
+    "icon": "percent",
+    "title": "Customers Discount",
+    "legacy_code": "MREPT008",
+    "category": "Master",
+    "description": "Customer header discount tiers. Per-supplier overrides live in master-customers-supplier-discount.",
+    "builder": "generic",
+    "params": {
+      "from": "customers", "alias": "c",
+      "joins": [ { "table": "customer_groups", "alias": "cg", "on": ["c.customer_group_id", "cg.id"] } ],
+      "where": [ { "column": "c.status", "op": "=", "value": "ACTIVE", "unless_param": "include_inactive" } ],
+      "filters": [ { "param": "customer_group_id", "column": "c.customer_group_id" } ],
+      "select": [
+        { "expr": "c.code", "as": "customer_code" }, { "expr": "c.name", "as": "name" }, { "expr": "cg.name", "as": "customer_group" },
+        { "expr": "c.discount_1", "as": "discount_1" }, { "expr": "c.discount_2", "as": "discount_2" }, { "expr": "c.discount_3", "as": "discount_3" },
+        { "expr": "c.terms", "as": "terms" }, { "expr": "c.terms_description", "as": "terms_description" }
+      ],
+      "order_by": [["c.name", "asc"]], "default_limit": 30000
+    },
+    "filters": [
+      { "key": "customer_group_id", "type": "lookup_multi", "source": "customer-groups", "label": "Group" },
+      { "key": "include_inactive", "type": "boolean", "label": "Include inactive" }
+    ],
+    "columns": [
+      { "key": "customer_code", "label": "Code", "format": "mono" }, { "key": "name", "label": "Name", "width": "28ch" }, { "key": "customer_group", "label": "Group" },
+      { "key": "discount_1", "label": "Disc 1", "format": "percent" }, { "key": "discount_2", "label": "Disc 2", "format": "percent" }, { "key": "discount_3", "label": "Disc 3", "format": "percent" },
+      { "key": "terms", "label": "Terms" }
+    ],
+    "totals": []
+  },
+  {
+    "slug": "master-customers-supplier-discount",
+    "icon": "percent",
+    "title": "Customers Supplier Discount",
+    "legacy_code": "MREPT008",
+    "category": "Master",
+    "description": "Per-customer-per-supplier discount overrides (legacy CUSTDISC).",
+    "builder": "generic",
+    "params": {
+      "from": "customer_discounts", "alias": "cd",
+      "joins": [
+        { "table": "customers", "alias": "c", "on": ["cd.customer_id", "c.id"] },
+        { "table": "suppliers", "alias": "s", "on": ["cd.supplier_id", "s.id"] },
+        { "table": "customer_groups", "alias": "cg", "on": ["c.customer_group_id", "cg.id"] }
+      ],
+      "filters": [
+        { "param": "customer_group_id", "column": "c.customer_group_id" },
+        { "param": "supplier_id", "column": "cd.supplier_id" }
+      ],
+      "select": [
+        { "expr": "c.code", "as": "customer_code" }, { "expr": "c.name", "as": "customer_name" },
+        { "expr": "s.code", "as": "supplier_code" }, { "expr": "cd.supplier_name", "as": "supplier_name" },
+        { "expr": "cd.discount_1", "as": "discount_1" }, { "expr": "cd.discount_2", "as": "discount_2" }, { "expr": "cd.discount_3", "as": "discount_3" },
+        { "expr": "cd.discount_4", "as": "discount_4" }, { "expr": "cd.discount_5", "as": "discount_5" }, { "expr": "cd.discount_additional", "as": "discount_additional" },
+        { "expr": "cd.discount_tag", "as": "discount_tag" }, { "expr": "cd.funding_source", "as": "funding_source" }
+      ],
+      "order_by": [["c.name", "asc"], ["s.name", "asc"]], "default_limit": 30000
+    },
+    "filters": [
+      { "key": "customer_group_id", "type": "lookup_multi", "source": "customer-groups", "label": "Group" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" }
+    ],
+    "columns": [
+      { "key": "customer_code", "label": "Code", "format": "mono" }, { "key": "customer_name", "label": "Customer", "width": "24ch" },
+      { "key": "supplier_code", "label": "Supp", "format": "mono" }, { "key": "supplier_name", "label": "Supplier", "width": "24ch" },
+      { "key": "discount_1", "label": "D1", "format": "percent" }, { "key": "discount_2", "label": "D2", "format": "percent" }, { "key": "discount_3", "label": "D3", "format": "percent" },
+      { "key": "discount_4", "label": "D4", "format": "percent" }, { "key": "discount_5", "label": "D5", "format": "percent" }, { "key": "discount_additional", "label": "Add'l", "format": "percent" },
+      { "key": "discount_tag", "label": "Tag" }, { "key": "funding_source", "label": "Funding" }
+    ],
+    "totals": []
+  },
+  {
+    "slug": "master-customers-points",
+    "icon": "star",
+    "title": "Customers Points",
+    "legacy_code": "SYSRE002",
+    "category": "Master",
+    "description": "Loyalty value cards + accrued points (no rows in this dataset yet).",
+    "builder": "customers_points",
+    "params": {},
+    "filters": [],
+    "columns": [
+      { "key": "customer_code", "label": "Code", "format": "mono" }, { "key": "name", "label": "Name", "width": "28ch" }, { "key": "card_number", "label": "Card No." },
+      { "key": "status", "label": "Status" }, { "key": "total_earned", "label": "Earned", "format": "number" }, { "key": "total_claimed", "label": "Claimed", "format": "number" },
+      { "key": "points_balance", "label": "Balance", "format": "number" }
+    ],
+    "totals": []
+  },
+  {
+    "slug": "inventory-summary",
+    "icon": "package",
+    "title": "Inventory Summary",
+    "legacy_code": "IREPT",
+    "category": "Inventory",
+    "description": "Begin / in / out / end quantities per item over a period, from the ITMHIST movement ledger (per-location running balance).",
+    "builder": "inventory_summary",
+    "params": { "default_limit": 5000 },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "department_id", "type": "lookup_multi", "source": "departments", "label": "Department" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Code", "format": "mono" },
+      { "key": "description", "label": "Description", "width": "32ch" },
+      { "key": "supplier_name", "label": "Supplier", "width": "22ch" },
+      { "key": "begin_qty", "label": "Begin", "format": "number" },
+      { "key": "in_qty", "label": "In", "format": "number" },
+      { "key": "out_qty", "label": "Out", "format": "number" },
+      { "key": "adjustment", "label": "Adj.", "format": "number" },
+      { "key": "end_qty", "label": "End", "format": "number" }
+    ],
+    "totals": ["begin_qty", "in_qty", "out_qty", "adjustment", "end_qty"]
+  },
+  {
+    "slug": "inventory-time-of-stocks",
+    "icon": "clock-countdown",
+    "title": "Time of Stocks",
+    "legacy_code": "MREPT-TOS",
+    "category": "Inventory",
+    "description": "Per item: first/last received, last sold, on-hand, and days idle (slow-mover / dead-stock view).",
+    "builder": "time_of_stocks",
+    "params": { "order": "item", "default_limit": 1000 },
+    "filters": [
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "department_id", "type": "lookup_multi", "source": "departments", "label": "Department" },
+      { "key": "order_by", "type": "select", "label": "Sort", "default": "item", "options": [{ "value": "item", "label": "By Item" }, { "value": "idle", "label": "Most Idle" }, { "value": "on_hand", "label": "On-hand" }] },
+      { "key": "limit", "type": "select", "label": "Show", "default": 1000, "options": [{ "value": 200, "label": "200" }, { "value": 1000, "label": "1000" }, { "value": 5000, "label": "5000" }] }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "supplier_name", "label": "Supplier", "width": "20ch" },
+      { "key": "on_hand", "label": "On-hand", "format": "number" },
+      { "key": "first_received", "label": "First Recv", "format": "date" }, { "key": "last_received", "label": "Last Recv", "format": "date" },
+      { "key": "last_sold", "label": "Last Sold", "format": "date" }, { "key": "days_idle", "label": "Days Idle", "format": "number" }
+    ],
+    "totals": []
+  },
+  {
+    "slug": "transactions-returns-per-supplier",
+    "icon": "arrow-u-down-left",
+    "title": "Returns per Supplier",
+    "legacy_code": "TREPT-RFCS",
+    "category": "Transactions",
+    "description": "Customer returns (credit memos) grouped by supplier then item.",
+    "builder": "cm_aggregate",
+    "params": { "dimensions": ["supplier", "item"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "group_by", "type": "select", "label": "Group by", "default": "supplier,item", "options": [{ "value": "supplier,item", "label": "Supplier & Item" }, { "value": "supplier", "label": "Supplier" }, { "value": "customer", "label": "Customer" }, { "value": "item", "label": "Item" }] },
+      { "key": "order_by", "type": "select", "label": "Sort", "default": "dimension", "options": [{ "value": "dimension", "label": "Grouped" }, { "value": "returns", "label": "By Returns" }, { "value": "qty", "label": "By Quantity" }] },
+      { "key": "metric", "type": "select", "label": "Show", "default": "both", "options": [{ "value": "both", "label": "Amount & Qty" }, { "value": "amount", "label": "Amount Only" }, { "value": "qty", "label": "Quantity Only" }] }
+    ],
+    "columns": [
+      { "key": "supplier_name", "label": "Supplier", "width": "22ch" }, { "key": "item_code", "label": "Item", "format": "mono" },
+      { "key": "description", "label": "Description", "width": "28ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "returns", "label": "Returns", "format": "currency" },
+      { "key": "cost", "label": "Cost", "format": "currency" }
+    ],
+    "totals": ["returns", "qty"]
+  },
+  {
+    "slug": "transactions-customer-returns-summary",
+    "icon": "users",
+    "title": "Customer Returns Summary",
+    "legacy_code": "TREPT-CRS",
+    "category": "Transactions",
+    "description": "Customer returns (credit memos) summarized per customer.",
+    "builder": "cm_aggregate",
+    "params": { "dimensions": ["customer"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "order_by", "type": "select", "label": "Sort", "default": "returns", "options": [{ "value": "dimension", "label": "By Customer" }, { "value": "returns", "label": "By Returns" }, { "value": "qty", "label": "By Quantity" }] },
+      { "key": "limit", "type": "select", "label": "Top", "default": "", "options": [{ "value": "", "label": "All" }, { "value": 50, "label": "Top 50" }, { "value": 100, "label": "Top 100" }] }
+    ],
+    "columns": [
+      { "key": "customer_name", "label": "Customer", "width": "30ch" },
+      { "key": "memo_count", "label": "Memos", "format": "number" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "returns", "label": "Returns", "format": "currency" }
+    ],
+    "totals": ["returns", "qty"]
+  },
+  {
+    "slug": "transactions-returns-grouped-items",
+    "icon": "package",
+    "title": "Grouped Items Returns",
+    "legacy_code": "TREPT-GIR",
+    "category": "Transactions",
+    "description": "Customer returns (credit memos) grouped by item.",
+    "builder": "cm_aggregate",
+    "params": { "dimensions": ["item"] },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" },
+      { "key": "order_by", "type": "select", "label": "Sort", "default": "returns", "options": [{ "value": "dimension", "label": "By Item" }, { "value": "returns", "label": "By Returns" }, { "value": "qty", "label": "By Quantity" }] },
+      { "key": "limit", "type": "select", "label": "Top", "default": "", "options": [{ "value": "", "label": "All" }, { "value": 50, "label": "Top 50" }, { "value": 100, "label": "Top 100" }] }
+    ],
+    "columns": [
+      { "key": "item_code", "label": "Item", "format": "mono" }, { "key": "description", "label": "Description", "width": "32ch" },
+      { "key": "qty", "label": "Qty", "format": "number" }, { "key": "returns", "label": "Returns", "format": "currency" },
+      { "key": "cost", "label": "Cost", "format": "currency" }
+    ],
+    "totals": ["returns", "qty"]
+  },
+  {
+    "slug": "sales-day-end",
+    "icon": "calendar-check",
+    "title": "Day-End Sales",
+    "legacy_code": "SREPT002",
+    "category": "Sales",
+    "description": "Daily sales summary — invoices, quantity and sales per day.",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["day"], "order": "dimension" },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" }
+    ],
+    "columns": [
+      { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "invoice_count", "label": "Invoices", "format": "number" },
+      { "key": "qty", "label": "Qty", "format": "number" },
+      { "key": "sales", "label": "Sales", "format": "currency" }
+    ],
+    "totals": ["sales", "qty"]
+  },
+  {
+    "slug": "sales-day-end-profit",
+    "icon": "chart-line-up",
+    "title": "Day-End Profit",
+    "legacy_code": "SREPT012",
+    "category": "Sales",
+    "description": "Daily sales with cost, gross profit and margin per day.",
+    "builder": "si_aggregate",
+    "params": { "dimensions": ["day"], "order": "dimension" },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "supplier_id", "type": "lookup_multi", "source": "suppliers", "label": "Supplier" }
+    ],
+    "columns": [
+      { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "invoice_count", "label": "Invoices", "format": "number" },
+      { "key": "sales", "label": "Sales", "format": "currency" },
+      { "key": "cost", "label": "Cost", "format": "currency" },
+      { "key": "gross_profit", "label": "Gross Profit", "format": "currency" },
+      { "key": "margin_pct", "label": "Margin", "format": "percent" }
+    ],
+    "totals": ["sales", "cost", "gross_profit"]
+  },
+  {
+    "slug": "transactions-si-per-wrr",
+    "icon": "list-checks",
+    "title": "Sales Invoices per WRR",
+    "legacy_code": "SREPT043",
+    "category": "Transactions",
+    "description": "Sales invoices released under each warehouse release report.",
+    "builder": "generic",
+    "params": {
+      "from": "warehouse_manifest_documents",
+      "alias": "d",
+      "date_column": "d.si_date",
+      "joins": [{ "table": "warehouse_manifests", "alias": "w", "on": ["d.warehouse_manifest_id", "w.id"] }],
+      "where": [{ "column": "d.si_number", "op": ">", "value": 0 }],
+      "select": [
+        { "expr": "w.id", "as": "wrr_no" },
+        { "expr": "d.si_number", "as": "si_number" },
+        { "expr": "d.si_date", "as": "si_date" },
+        { "expr": "d.customer_code", "as": "customer_code" },
+        { "expr": "d.company", "as": "company" },
+        { "expr": "d.location", "as": "location" }
+      ],
+      "order_by": [["w.id", "asc"], ["d.si_number", "asc"]],
+      "default_limit": 5000
+    },
+    "filters": [{ "key": "period", "type": "date_range", "label": "Period" }],
+    "columns": [
+      { "key": "wrr_no", "label": "WRR No.", "format": "number" },
+      { "key": "si_number", "label": "SI No.", "format": "number" },
+      { "key": "si_date", "label": "SI Date", "format": "date" },
+      { "key": "customer_code", "label": "Customer" },
+      { "key": "company", "label": "Company", "width": "28ch" },
+      { "key": "location", "label": "Location" }
+    ],
+    "totals": []
+  },
+  {
+    "slug": "transactions-os-per-wrr",
+    "icon": "list-bullets",
+    "title": "Order Slips per WRR",
+    "legacy_code": "SREPT044",
+    "category": "Transactions",
+    "description": "Order slips released under each warehouse release report.",
+    "builder": "generic",
+    "params": {
+      "from": "warehouse_manifest_documents",
+      "alias": "d",
+      "date_column": "d.doc_date",
+      "joins": [{ "table": "warehouse_manifests", "alias": "w", "on": ["d.warehouse_manifest_id", "w.id"] }],
+      "where": [{ "column": "d.os_number", "op": ">", "value": 0 }],
+      "select": [
+        { "expr": "w.id", "as": "wrr_no" },
+        { "expr": "d.os_number", "as": "os_number" },
+        { "expr": "d.doc_date", "as": "doc_date" },
+        { "expr": "d.customer_code", "as": "customer_code" },
+        { "expr": "d.company", "as": "company" },
+        { "expr": "d.location", "as": "location" }
+      ],
+      "order_by": [["w.id", "asc"], ["d.os_number", "asc"]],
+      "default_limit": 5000
+    },
+    "filters": [{ "key": "period", "type": "date_range", "label": "Period" }],
+    "columns": [
+      { "key": "wrr_no", "label": "WRR No.", "format": "number" },
+      { "key": "os_number", "label": "OS No.", "format": "number" },
+      { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "customer_code", "label": "Customer" },
+      { "key": "company", "label": "Company", "width": "28ch" },
+      { "key": "location", "label": "Location" }
+    ],
+    "totals": []
+  },
+  {
+    "slug": "transactions-cheque-maturity",
+    "icon": "calendar-clock",
+    "title": "Cheque Maturity (Received)",
+    "legacy_code": "TREPT010",
+    "category": "Transactions",
+    "description": "Pending postdated customer cheques by maturity date — upcoming AR cash-flow.",
+    "builder": "generic",
+    "params": {
+      "from": "cheques", "alias": "h", "deleted_at": true,
+      "date_column": "h.maturity_date",
+      "joins": [
+        { "table": "customers", "alias": "c", "on": ["h.customer_id", "c.id"] }
+      ],
+      "where": [
+        { "column": "h.cheque_type", "op": "=", "value": "POSTDATED" },
+        { "column": "h.cleared_date", "op": "null" },
+        { "column": "h.bounced_date", "op": "null" },
+        { "column": "h.doc_status_id", "op": "in_status", "value": ["POSTED"] }
+      ],
+      "filters": [
+        { "param": "customer_id", "column": "h.customer_id" },
+        { "param": "status", "column": "h.status" }
+      ],
+      "select": [
+        { "expr": "h.cheque_no", "as": "cheque_no" },
+        { "expr": "c.name", "as": "customer_name" },
+        { "expr": "h.bank", "as": "bank" },
+        { "expr": "h.cheque_date", "as": "cheque_date" },
+        { "expr": "h.maturity_date", "as": "maturity_date" },
+        { "expr": "h.amount", "as": "amount" },
+        { "expr": "h.status", "as": "status" }
+      ],
+      "order_by": [["h.maturity_date", "asc"]],
+      "default_limit": 20000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Maturity Period" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" }
+    ],
+    "columns": [
+      { "key": "cheque_no", "label": "Cheque No.", "format": "mono" },
+      { "key": "customer_name", "label": "Customer", "width": "24ch" },
+      { "key": "bank", "label": "Bank" },
+      { "key": "cheque_date", "label": "Cheque Date", "format": "date" },
+      { "key": "maturity_date", "label": "Maturity", "format": "date" },
+      { "key": "amount", "label": "Amount", "format": "currency" },
+      { "key": "status", "label": "Status" }
+    ],
+    "totals": ["amount"]
+  },
+  {
+    "slug": "transactions-cheque-register",
+    "icon": "wallet",
+    "title": "Cheque Register",
+    "legacy_code": "ARPCHK",
+    "category": "Transactions",
+    "description": "All customer cheques with clearing status, deposit and applied amounts.",
+    "builder": "generic",
+    "params": {
+      "from": "cheques", "alias": "h", "deleted_at": true,
+      "date_column": "h.received_date",
+      "joins": [
+        { "table": "customers", "alias": "c", "on": ["h.customer_id", "c.id"] }
+      ],
+      "filters": [
+        { "param": "customer_id", "column": "h.customer_id" },
+        { "param": "status", "column": "h.status" },
+        { "param": "cheque_type", "column": "h.cheque_type" }
+      ],
+      "select": [
+        { "expr": "h.cheque_no", "as": "cheque_no" },
+        { "expr": "c.name", "as": "customer_name" },
+        { "expr": "h.bank", "as": "bank" },
+        { "expr": "h.received_date", "as": "received_date" },
+        { "expr": "h.maturity_date", "as": "maturity_date" },
+        { "expr": "h.amount", "as": "amount" },
+        { "expr": "h.cheque_type", "as": "cheque_type" },
+        { "expr": "h.status", "as": "status" }
+      ],
+      "order_by": [["h.received_date", "desc"], ["h.id", "desc"]],
+      "default_limit": 20000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Received Period" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" }
+    ],
+    "columns": [
+      { "key": "cheque_no", "label": "Cheque No.", "format": "mono" },
+      { "key": "customer_name", "label": "Customer", "width": "24ch" },
+      { "key": "bank", "label": "Bank" },
+      { "key": "received_date", "label": "Received", "format": "date" },
+      { "key": "maturity_date", "label": "Maturity", "format": "date" },
+      { "key": "amount", "label": "Amount", "format": "currency" },
+      { "key": "cheque_type", "label": "Type" },
+      { "key": "status", "label": "Status" }
+    ],
+    "totals": ["amount"]
+  },
+  {
+    "slug": "transactions-apus-summary",
+    "icon": "clipboard-text",
+    "title": "APUS Summary",
+    "legacy_code": "TREPT030",
+    "category": "Transactions",
+    "description": "Authority to Pick-Up Stocks (APUS / pickup authority) summary by document.",
+    "builder": "generic",
+    "params": {
+      "from": "pickup_authorities", "alias": "h", "deleted_at": true,
+      "date_column": "h.doc_date",
+      "joins": [
+        { "table": "customers", "alias": "c", "on": ["h.customer_id", "c.id"] }
+      ],
+      "status": { "column": "h.doc_status_id", "param": "status", "table": "doc_statuses", "default": null },
+      "filters": [
+        { "param": "customer_id", "column": "h.customer_id" },
+        { "param": "doc_type", "column": "h.doc_type" }
+      ],
+      "select": [
+        { "expr": "h.id", "as": "doc_no" },
+        { "expr": "h.doc_date", "as": "doc_date" },
+        { "expr": "h.ref_no", "as": "ref_no" },
+        { "expr": "h.ref_date", "as": "ref_date" },
+        { "expr": "c.name", "as": "customer_name" },
+        { "expr": "h.doc_type", "as": "doc_type" },
+        { "expr": "h.cm_qty", "as": "total_qty" }
+      ],
+      "order_by": [["h.doc_date", "desc"], ["h.id", "desc"]],
+      "default_limit": 20000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" },
+      { "key": "status", "type": "status", "label": "Status" }
+    ],
+    "columns": [
+      { "key": "doc_no", "label": "Doc No.", "format": "mono" },
+      { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "ref_no", "label": "Reference", "format": "mono" },
+      { "key": "ref_date", "label": "Ref Date", "format": "date" },
+      { "key": "customer_name", "label": "Customer", "width": "28ch" },
+      { "key": "doc_type", "label": "Type" },
+      { "key": "total_qty", "label": "Total Qty", "format": "number" }
+    ],
+    "totals": ["total_qty"]
+  },
+  {
+    "slug": "transactions-statement-of-account",
+    "icon": "receipt",
+    "title": "Statement of Account",
+    "legacy_code": "TREPT-SOA",
+    "category": "Transactions",
+    "description": "Per-customer running statement: invoices, payments and credit memos with a running balance.",
+    "builder": "statement_of_account",
+    "params": { "default_limit": 2000 },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" }
+    ],
+    "columns": [
+      { "key": "txn_date", "label": "Date", "format": "date" },
+      { "key": "doc_no", "label": "Doc No.", "format": "mono" },
+      { "key": "type", "label": "Type", "width": "16ch" },
+      { "key": "charge", "label": "Charge", "format": "currency" },
+      { "key": "payment", "label": "Payment", "format": "currency" },
+      { "key": "credit", "label": "Credit", "format": "currency" },
+      { "key": "balance", "label": "Balance", "format": "currency" }
+    ],
+    "totals": ["charge", "payment", "credit"]
+  },
+  {
+    "slug": "transactions-sms-summary-per-salesman",
+    "icon": "chat-dots",
+    "title": "SMS Summary per Salesman",
+    "legacy_code": "TOS015",
+    "category": "Transactions",
+    "description": "SMS activity per salesman: total messages split into sales orders, bad-orders, duplicates and errors.",
+    "builder": "sms_summary",
+    "params": {},
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Received" },
+      { "key": "salesman_id", "type": "lookup_multi", "source": "salesmen", "label": "Salesman" }
+    ],
+    "columns": [
+      { "key": "salesman_name", "label": "Salesman", "width": "24ch" },
+      { "key": "total", "label": "Total SMS", "format": "number" },
+      { "key": "sales", "label": "Sales Orders", "format": "number" },
+      { "key": "bad_orders", "label": "Bad Orders", "format": "number" },
+      { "key": "duplicates", "label": "Duplicates", "format": "number" },
+      { "key": "errors", "label": "Errors", "format": "number" }
+    ],
+    "totals": ["total", "sales", "bad_orders", "duplicates", "errors"]
+  },
+  {
+    "slug": "transactions-booked-items",
+    "icon": "magnifying-glass",
+    "title": "Booked Items Inquiry",
+    "legacy_code": "TOS010",
+    "category": "Transactions",
+    "description": "Items booked on order slips for the period — per line with quantity and value. Filter by item for a single-SKU inquiry.",
+    "builder": "generic",
+    "params": {
+      "from": "order_slip_items",
+      "alias": "l",
+      "date_column": "h.os_date",
+      "joins": [
+        { "table": "order_slips", "alias": "h", "on": ["l.order_slip_id", "h.id"], "type": "inner" },
+        { "table": "items", "alias": "i", "on": ["l.item_id", "i.id"], "type": "left" },
+        { "table": "salesmen", "alias": "s", "on": ["h.salesman_id", "s.id"], "type": "left" }
+      ],
+      "where": [{ "column": "h.deleted_at", "op": "null" }],
+      "filters": [{ "param": "item_id", "column": "l.item_id" }],
+      "select": [
+        { "expr": "h.os_date", "as": "os_date" },
+        { "expr": "h.id", "as": "os_no" },
+        { "expr": "h.company", "as": "company" },
+        { "expr": "i.code", "as": "item_code" },
+        { "raw": "COALESCE(i.description, l.item_description)", "as": "description" },
+        { "expr": "l.qty", "as": "qty" },
+        { "expr": "l.uom", "as": "uom" },
+        { "expr": "l.amount", "as": "amount" },
+        { "expr": "s.name", "as": "salesman" },
+        { "expr": "h.location", "as": "location" }
+      ],
+      "order_by": [["h.os_date", "asc"], ["h.id", "asc"], ["l.line_number", "asc"]],
+      "default_limit": 5000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Booked" },
+      { "key": "item_id", "type": "lookup_multi", "source": "items", "label": "Item" }
+    ],
+    "columns": [
+      { "key": "os_date", "label": "Date", "format": "date" },
+      { "key": "os_no", "label": "OS No.", "format": "number" },
+      { "key": "company", "label": "Customer", "width": "26ch" },
+      { "key": "item_code", "label": "Item Code" },
+      { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "qty", "label": "Qty", "format": "number" },
+      { "key": "uom", "label": "UOM" },
+      { "key": "amount", "label": "Amount", "format": "currency" },
+      { "key": "salesman", "label": "Salesman" },
+      { "key": "location", "label": "Location" }
+    ],
+    "totals": ["qty", "amount"]
+  },
+  {
+    "slug": "transactions-released-items",
+    "icon": "arrow-line-right",
+    "title": "Released Items Inquiry",
+    "legacy_code": null,
+    "category": "Transactions",
+    "description": "Items released for delivery via warehouse release (WRR) for the period — per line with quantity and value. Filter by item for a single-SKU inquiry.",
+    "builder": "generic",
+    "params": {
+      "from": "warehouse_manifest_line_items",
+      "alias": "l",
+      "date_column": "d.doc_date",
+      "joins": [
+        { "table": "warehouse_manifest_documents", "alias": "d", "on": ["l.doc_no", "d.id"], "type": "inner" },
+        { "table": "items", "alias": "i", "on": ["l.item_id", "i.id"], "type": "left" },
+        { "table": "salesmen", "alias": "s", "on": ["l.salesman_id", "s.id"], "type": "left" }
+      ],
+      "where": [{ "column": "d.deleted_at", "op": "null" }],
+      "filters": [{ "param": "item_id", "column": "l.item_id" }],
+      "select": [
+        { "expr": "d.doc_date", "as": "doc_date" },
+        { "expr": "l.wrr_no", "as": "wrr_no" },
+        { "expr": "d.company", "as": "company" },
+        { "expr": "i.code", "as": "item_code" },
+        { "raw": "COALESCE(i.description, l.item_description)", "as": "description" },
+        { "expr": "l.qty", "as": "qty" },
+        { "expr": "l.uom", "as": "uom" },
+        { "expr": "l.amount", "as": "amount" },
+        { "expr": "s.name", "as": "salesman" },
+        { "expr": "l.location", "as": "location" }
+      ],
+      "order_by": [["d.doc_date", "asc"], ["l.wrr_no", "asc"], ["l.line_number", "asc"]],
+      "default_limit": 5000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Released" },
+      { "key": "item_id", "type": "lookup_multi", "source": "items", "label": "Item" }
+    ],
+    "columns": [
+      { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "wrr_no", "label": "WRR No.", "format": "number" },
+      { "key": "company", "label": "Customer", "width": "26ch" },
+      { "key": "item_code", "label": "Item Code" },
+      { "key": "description", "label": "Description", "width": "30ch" },
+      { "key": "qty", "label": "Qty", "format": "number" },
+      { "key": "uom", "label": "UOM" },
+      { "key": "amount", "label": "Amount", "format": "currency" },
+      { "key": "salesman", "label": "Salesman" },
+      { "key": "location", "label": "Location" }
+    ],
+    "totals": ["qty", "amount"]
+  },
+  {
+    "slug": "accounting-salesman-remittance",
+    "icon": "receipt",
+    "title": "Salesman Remittance Report",
+    "legacy_code": "TPRX-SRR",
+    "category": "Accounting",
+    "description": "Remittance slips per salesman with the cash / cheque / AR split (legacy REMITTANCE REPORT). Migrated slips carry the legacy salesman name only; the code column and filter apply to slips entered here.",
+    "builder": "generic",
+    "params": {
+      "from": "payment_remittances",
+      "alias": "h",
+      "deleted_at": true,
+      "date_column": "h.pr_date",
+      "joins": [
+        { "table": "salesmen", "alias": "s", "on": ["h.salesman_id", "s.id"] },
+        { "table": "doc_statuses", "alias": "ds", "on": ["h.doc_status_id", "ds.id"] }
+      ],
+      "where": [
+        { "column": "h.doc_status_id", "op": "not_in_status", "value": ["CANCELLED"] },
+        { "column": "h.pr_amount", "op": ">", "value": 0, "unless_param": "include_zero" }
+      ],
+      "filters": [{ "param": "salesman_code", "column": "s.code" }],
+      "select": [
+        { "expr": "h.id", "as": "doc_no" },
+        { "expr": "h.pr_date", "as": "doc_date" },
+        { "expr": "s.code", "as": "salesman_code" },
+        { "raw": "coalesce(h.salesman_name, s.name)", "as": "salesman_name" },
+        { "expr": "h.ar_manager_name", "as": "ar_manager_name" },
+        { "expr": "h.transaction_type", "as": "transaction_type" },
+        { "expr": "h.cash", "as": "cash" },
+        { "expr": "h.cheque", "as": "cheque" },
+        { "expr": "h.ar_collection", "as": "ar_collection" },
+        { "expr": "h.return_amount", "as": "return_amount" },
+        { "expr": "h.pr_amount", "as": "pr_amount" },
+        { "expr": "ds.name", "as": "status" }
+      ],
+      "order_by": [["h.pr_date", "asc"], ["h.id", "asc"]],
+      "default_limit": 20000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "salesman_code", "type": "text", "label": "Salesman Code" },
+      { "key": "include_zero", "type": "boolean", "label": "Include Zero Amount RS" }
+    ],
+    "columns": [
+      { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "doc_no", "label": "RS No." },
+      { "key": "salesman_code", "label": "Salesman", "format": "mono" },
+      { "key": "salesman_name", "label": "Name", "width": "22ch" },
+      { "key": "ar_manager_name", "label": "A/R Manager", "width": "20ch" },
+      { "key": "cash", "label": "Cash", "format": "currency" },
+      { "key": "cheque", "label": "Cheque", "format": "currency" },
+      { "key": "ar_collection", "label": "A/R Collection", "format": "currency" },
+      { "key": "return_amount", "label": "Returns", "format": "currency" },
+      { "key": "pr_amount", "label": "Total", "format": "currency" },
+      { "key": "status", "label": "Status" }
+    ],
+    "totals": ["cash", "cheque", "ar_collection", "return_amount", "pr_amount"]
+  },
+  {
+    "slug": "accounting-cashier-daily-summary",
+    "icon": "cash-register",
+    "title": "Cashier Daily Summary",
+    "legacy_code": "TPRX-CDS",
+    "category": "Accounting",
+    "description": "Remittance totals per day and transaction type — the cashier's end-of-day tally.",
+    "builder": "generic",
+    "params": {
+      "from": "payment_remittances",
+      "alias": "h",
+      "deleted_at": true,
+      "date_column": "h.pr_date",
+      "where": [{ "column": "h.doc_status_id", "op": "not_in_status", "value": ["CANCELLED"] }],
+      "group_by": ["h.pr_date", "h.transaction_type"],
+      "select": [
+        { "expr": "h.pr_date", "as": "doc_date" },
+        { "expr": "h.transaction_type", "as": "transaction_type" },
+        { "raw": "count(*)", "as": "slip_count" },
+        { "raw": "sum(coalesce(h.cash, 0))", "as": "cash" },
+        { "raw": "sum(coalesce(h.cheque, 0))", "as": "cheque" },
+        { "raw": "sum(coalesce(h.ar_collection, 0))", "as": "ar_collection" },
+        { "raw": "sum(coalesce(h.pr_amount, 0))", "as": "pr_amount" }
+      ],
+      "order_by": [["h.pr_date", "asc"], ["h.transaction_type", "asc"]],
+      "default_limit": 20000
+    },
+    "filters": [{ "key": "period", "type": "date_range", "label": "Period" }],
+    "columns": [
+      { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "transaction_type", "label": "Type", "width": "16ch" },
+      { "key": "slip_count", "label": "Slips", "format": "number" },
+      { "key": "cash", "label": "Cash", "format": "currency" },
+      { "key": "cheque", "label": "Cheque", "format": "currency" },
+      { "key": "ar_collection", "label": "A/R Collection", "format": "currency" },
+      { "key": "pr_amount", "label": "Total", "format": "currency" }
+    ],
+    "totals": ["slip_count", "cash", "cheque", "ar_collection", "pr_amount"]
+  },
+  {
+    "slug": "accounting-cheque-deposit",
+    "icon": "bank",
+    "title": "Cheque Deposit Report",
+    "legacy_code": "TPRX-CDR",
+    "category": "Accounting",
+    "description": "Cheques deposited per day and depository account (legacy DAILY CHECK DEPOSIT).",
+    "builder": "generic",
+    "params": {
+      "from": "cheques",
+      "alias": "h",
+      "deleted_at": true,
+      "date_column": "h.deposited_date",
+      "joins": [{ "table": "customers", "alias": "c", "on": ["h.customer_id", "c.id"] }],
+      "where": [{ "column": "h.deposited_date", "op": "not_null" }, { "column": "h.doc_status_id", "op": "in_status", "value": ["POSTED"] }],
+      "filters": [{ "param": "depository_account", "column": "h.depository_account" }, { "param": "status", "column": "h.status" }],
+      "select": [
+        { "expr": "h.deposited_date", "as": "deposited_date" },
+        { "expr": "h.depository_account", "as": "depository_account" },
+        { "expr": "h.cheque_no", "as": "cheque_no" },
+        { "expr": "h.bank", "as": "bank" },
+        { "expr": "h.cheque_date", "as": "cheque_date" },
+        { "expr": "h.maturity_date", "as": "maturity_date" },
+        { "expr": "c.name", "as": "customer_name" },
+        { "expr": "h.amount", "as": "amount" },
+        { "expr": "h.status", "as": "status" }
+      ],
+      "order_by": [["h.deposited_date", "asc"], ["h.depository_account", "asc"], ["h.cheque_no", "asc"]],
+      "default_limit": 20000
+    },
+    "filters": [{ "key": "period", "type": "date_range", "label": "Deposit Date" }, { "key": "depository_account", "type": "text", "label": "Depository Account" }],
+    "columns": [
+      { "key": "deposited_date", "label": "Deposited", "format": "date" },
+      { "key": "depository_account", "label": "Account", "width": "18ch" },
+      { "key": "cheque_no", "label": "Cheque No.", "format": "mono" },
+      { "key": "bank", "label": "Bank", "width": "18ch" },
+      { "key": "cheque_date", "label": "Cheque Date", "format": "date" },
+      { "key": "maturity_date", "label": "Maturity", "format": "date" },
+      { "key": "customer_name", "label": "Customer", "width": "24ch" },
+      { "key": "amount", "label": "Amount", "format": "currency" },
+      { "key": "status", "label": "Status" }
+    ],
+    "totals": ["amount"]
+  },
+  {
+    "slug": "accounting-cashier-on-hand",
+    "icon": "wallet",
+    "title": "Cashier On Hand Report",
+    "legacy_code": "TPRX-COH",
+    "category": "Accounting",
+    "description": "Posted cheques still on hand — taken in, not yet deposited, not yet bounced.",
+    "builder": "generic",
+    "params": {
+      "from": "cheques",
+      "alias": "h",
+      "deleted_at": true,
+      "date_column": "h.received_date",
+      "joins": [{ "table": "customers", "alias": "c", "on": ["h.customer_id", "c.id"] }],
+      "where": [
+        { "column": "h.status", "op": "=", "value": "ON_HAND" },
+        { "column": "h.deposited_date", "op": "null" },
+        { "column": "h.bounced_date", "op": "null" },
+        {
+          "column": "h.doc_status_id",
+          "op": "in_status",
+          "value": ["POSTED"]
+        }
+      ],
+      "filters": [{ "param": "customer_id", "column": "h.customer_id" }],
+      "select": [
+        { "expr": "h.received_date", "as": "received_date" },
+        { "expr": "h.cheque_no", "as": "cheque_no" },
+        { "expr": "h.bank", "as": "bank" },
+        { "expr": "h.cheque_type", "as": "cheque_type" },
+        { "expr": "h.cheque_date", "as": "cheque_date" },
+        { "expr": "h.maturity_date", "as": "maturity_date" },
+        { "expr": "c.name", "as": "customer_name" },
+        { "expr": "h.amount", "as": "amount" },
+        { "expr": "h.applied_amount", "as": "applied_amount" }
+      ],
+      "order_by": [["h.received_date", "asc"], ["h.cheque_no", "asc"]],
+      "default_limit": 20000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Received" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" }
+    ],
+    "columns": [
+      { "key": "received_date", "label": "Received", "format": "date" },
+      { "key": "cheque_no", "label": "Cheque No.", "format": "mono" },
+      { "key": "bank", "label": "Bank", "width": "18ch" },
+      { "key": "cheque_type", "label": "Type", "width": "12ch" },
+      { "key": "cheque_date", "label": "Cheque Date", "format": "date" },
+      { "key": "maturity_date", "label": "Maturity", "format": "date" },
+      { "key": "customer_name", "label": "Customer", "width": "24ch" },
+      { "key": "amount", "label": "Amount", "format": "currency" },
+      { "key": "applied_amount", "label": "Applied", "format": "currency" }
+    ],
+    "totals": ["amount", "applied_amount"]
+  },
+  {
+    "slug": "accounting-remittance-per-customer-payment",
+    "icon": "list-checks",
+    "title": "Remittance per Customer Payment",
+    "legacy_code": "TPRX-RCP",
+    "category": "Accounting",
+    "description": "Remittance slip lines by customer and payment type — which payments made up each slip.",
+    "builder": "generic",
+    "params": {
+      "from": "payment_remittance_items",
+      "alias": "h",
+      "date_column": "h.pr_date",
+      "joins": [
+        { "table": "payment_remittances", "alias": "r", "on": ["h.payment_remittance_id", "r.id"] },
+        { "table": "salesmen", "alias": "s", "on": ["r.salesman_id", "s.id"] }
+      ],
+      "where": [{ "column": "r.doc_status_id", "op": "not_in_status", "value": ["CANCELLED"] }],
+      "filters": [{ "param": "payment_type", "column": "h.payment_type" }, { "param": "customer_code", "column": "h.customer_code" }],
+      "select": [
+        { "expr": "h.pr_date", "as": "doc_date" },
+        { "expr": "r.id", "as": "rs_no" },
+        { "raw": "coalesce(r.salesman_name, s.name)", "as": "salesman_name" },
+        { "expr": "h.customer_code", "as": "customer_code" },
+        { "expr": "h.company", "as": "customer_name" },
+        { "expr": "h.payment_type", "as": "payment_type" },
+        { "expr": "h.si_number", "as": "si_number" },
+        { "expr": "h.check_no", "as": "check_no" },
+        { "expr": "h.bank", "as": "bank" },
+        { "expr": "h.amount", "as": "amount" }
+      ],
+      "order_by": [["h.pr_date", "asc"], ["r.id", "asc"], ["h.line_number", "asc"]],
+      "default_limit": 20000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "payment_type", "type": "text", "label": "Payment Type" },
+      { "key": "customer_code", "type": "text", "label": "Customer Code" }
+    ],
+    "columns": [
+      { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "rs_no", "label": "RS No." },
+      { "key": "salesman_name", "label": "Salesman", "width": "20ch" },
+      { "key": "customer_code", "label": "Cust.", "format": "mono" },
+      { "key": "customer_name", "label": "Customer", "width": "24ch" },
+      { "key": "payment_type", "label": "Type", "width": "10ch" },
+      { "key": "si_number", "label": "SI #" },
+      { "key": "check_no", "label": "Cheque No.", "format": "mono" },
+      { "key": "bank", "label": "Bank", "width": "16ch" },
+      { "key": "amount", "label": "Amount", "format": "currency" }
+    ],
+    "totals": ["amount"]
+  },
+  {
+    "slug": "transactions-cheque-maturity-issued",
+    "icon": "calendar-clock",
+    "title": "Cheque Maturity (Issued)",
+    "legacy_code": "TREPT010I",
+    "category": "Transactions",
+    "description": "Cheques issued to suppliers by cheque date — the payable side of the maturity report. Sourced from vouchers, which is where an issued cheque is recorded; `cheques` holds the received side only.",
+    "builder": "generic",
+    "params": {
+      "from": "vouchers",
+      "alias": "h",
+      "deleted_at": true,
+      "date_column": "h.check_date",
+      "where": [{ "column": "h.check_no", "op": "not_null" }, { "column": "h.doc_status_id", "op": "in_status", "value": ["POSTED"] }],
+      "filters": [{ "param": "check_bank", "column": "h.check_bank" }],
+      "select": [
+        { "expr": "h.check_date", "as": "check_date" },
+        { "expr": "h.check_no", "as": "check_no" },
+        { "expr": "h.check_bank", "as": "check_bank" },
+        { "expr": "h.id", "as": "voucher_no" },
+        { "expr": "h.date", "as": "doc_date" },
+        { "expr": "h.pay_to", "as": "payee" },
+        { "expr": "h.check_amount", "as": "check_amount" }
+      ],
+      "order_by": [["h.check_date", "asc"], ["h.check_no", "asc"]],
+      "default_limit": 20000
+    },
+    "filters": [{ "key": "period", "type": "date_range", "label": "Cheque Date" }, { "key": "check_bank", "type": "text", "label": "Bank" }],
+    "columns": [
+      { "key": "check_date", "label": "Cheque Date", "format": "date" },
+      { "key": "check_no", "label": "Cheque No.", "format": "mono" },
+      { "key": "check_bank", "label": "Bank", "width": "20ch" },
+      { "key": "voucher_no", "label": "Voucher No." },
+      { "key": "doc_date", "label": "Voucher Date", "format": "date" },
+      { "key": "payee", "label": "Payee", "width": "24ch" },
+      { "key": "check_amount", "label": "Amount", "format": "currency" }
+    ],
+    "totals": ["check_amount"]
+  },
+  {
+    "slug": "accounting-deposit-slip",
+    "icon": "receipt",
+    "title": "Deposit Slip Report",
+    "legacy_code": "TPRX018",
+    "category": "Accounting",
+    "description": "Cheques banked on each deposit slip — DS no, depository account, class, cheque no and amount (legacy ReportsDS).",
+    "builder": "generic",
+    "params": {
+      "from": "cheques",
+      "alias": "h",
+      "deleted_at": true,
+      "date_column": "d.deposit_date",
+      "joins": [
+        { "table": "cashier_deposits", "alias": "d", "on": ["h.cashier_deposit_id", "d.id"], "type": "inner" },
+        { "table": "customers", "alias": "c", "on": ["h.customer_id", "c.id"] }
+      ],
+      "where": [
+        { "column": "h.cashier_deposit_id", "op": "not_null" },
+        { "column": "d.deleted_at", "op": "null" },
+        { "column": "d.doc_status_id", "op": "in_status", "value": ["POSTED"] }
+      ],
+      "filters": [{ "param": "deposit_account", "column": "d.deposit_account" }],
+      "select": [
+        { "expr": "d.id", "as": "ds_no" },
+        { "expr": "d.deposit_date", "as": "deposit_date" },
+        { "expr": "d.deposit_account", "as": "depository_account" },
+        { "expr": "h.cheque_type", "as": "class" },
+        { "expr": "h.cheque_no", "as": "cheque_no" },
+        { "expr": "h.bank", "as": "bank" },
+        { "expr": "c.name", "as": "customer_name" },
+        { "expr": "h.amount", "as": "amount" }
+      ],
+      "order_by": [["d.deposit_date", "asc"], ["d.id", "asc"], ["h.cheque_no", "asc"]],
+      "default_limit": 20000
+    },
+    "filters": [{ "key": "period", "type": "date_range", "label": "Deposit Date" }, { "key": "deposit_account", "type": "text", "label": "Depository Account" }],
+    "columns": [
+      { "key": "ds_no", "label": "DS No." },
+      { "key": "deposit_date", "label": "Date", "format": "date" },
+      { "key": "depository_account", "label": "Depository Account", "width": "20ch" },
+      { "key": "class", "label": "Class", "width": "12ch" },
+      { "key": "cheque_no", "label": "Check No.", "format": "mono" },
+      { "key": "bank", "label": "Bank", "width": "18ch" },
+      { "key": "customer_name", "label": "Customer", "width": "24ch" },
+      { "key": "amount", "label": "Amount", "format": "currency" }
+    ],
+    "totals": ["amount"]
+  },
+  {
+    "slug": "accounting-cash-deposit",
+    "icon": "money",
+    "title": "Cash Deposit Report",
+    "legacy_code": "TPRX024",
+    "category": "Accounting",
+    "description": "Cash deposits with the note count that was banked (legacy ReportsCashDeposit).",
+    "builder": "generic",
+    "params": {
+      "from": "cashier_deposits",
+      "alias": "h",
+      "deleted_at": true,
+      "date_column": "h.deposit_date",
+      "where": [
+        { "column": "h.deposit_type", "op": "=", "value": "Cash" },
+        { "column": "h.doc_status_id", "op": "in_status", "value": ["POSTED"] }
+      ],
+      "filters": [{ "param": "deposit_account", "column": "h.deposit_account" }],
+      "select": [
+        { "expr": "h.id", "as": "ds_no" },
+        { "expr": "h.deposit_date", "as": "deposit_date" },
+        { "expr": "h.deposit_account", "as": "depository_account" },
+        { "expr": "h.deposit_reference", "as": "reference" },
+        { "expr": "h.denom_1000", "as": "denom_1000" },
+        { "expr": "h.denom_500", "as": "denom_500" },
+        { "expr": "h.denom_200", "as": "denom_200" },
+        { "expr": "h.denom_100", "as": "denom_100" },
+        { "expr": "h.denom_50", "as": "denom_50" },
+        { "expr": "h.denom_20", "as": "denom_20" },
+        { "expr": "h.denom_coins", "as": "coins" },
+        { "expr": "h.amount", "as": "amount" }
+      ],
+      "order_by": [["h.deposit_date", "asc"], ["h.id", "asc"]],
+      "default_limit": 20000
+    },
+    "filters": [{ "key": "period", "type": "date_range", "label": "Deposit Date" }, { "key": "deposit_account", "type": "text", "label": "Depository Account" }],
+    "columns": [
+      { "key": "ds_no", "label": "DS No." },
+      { "key": "deposit_date", "label": "Date", "format": "date" },
+      { "key": "depository_account", "label": "Depository Account", "width": "20ch" },
+      { "key": "reference", "label": "Reference", "width": "14ch" },
+      { "key": "denom_1000", "label": "1000s", "format": "number" },
+      { "key": "denom_500", "label": "500s", "format": "number" },
+      { "key": "denom_200", "label": "200s", "format": "number" },
+      { "key": "denom_100", "label": "100s", "format": "number" },
+      { "key": "denom_50", "label": "50s", "format": "number" },
+      { "key": "denom_20", "label": "20s", "format": "number" },
+      { "key": "coins", "label": "Coins", "format": "currency" },
+      { "key": "amount", "label": "Amount", "format": "currency" }
+    ],
+    "totals": ["amount"]
+  },
+  {
+    "slug": "accounting-bank-deposits",
+    "icon": "bank",
+    "title": "Bank Deposit Report",
+    "legacy_code": "TPRX036",
+    "category": "Accounting",
+    "description": "Banked totals per depository account and day, cash and cheque side by side (legacy ReportsBankDeposits).",
+    "builder": "generic",
+    "params": {
+      "from": "cashier_deposits",
+      "alias": "h",
+      "deleted_at": true,
+      "date_column": "h.deposit_date",
+      "where": [{ "column": "h.doc_status_id", "op": "in_status", "value": ["POSTED"] }],
+      "filters": [{ "param": "deposit_account", "column": "h.deposit_account" }],
+      "group_by": ["h.deposit_date", "h.deposit_account"],
+      "select": [
+        { "expr": "h.deposit_date", "as": "deposit_date" },
+        { "expr": "h.deposit_account", "as": "depository_account" },
+        { "raw": "count(*)", "as": "deposit_count" },
+        { "raw": "sum(case when h.deposit_type = 'Cash' then coalesce(h.amount, 0) else 0 end)", "as": "cash_amount" },
+        { "raw": "sum(case when h.deposit_type = 'Cheque' then coalesce(h.amount, 0) else 0 end)", "as": "cheque_amount" },
+        { "raw": "sum(coalesce(h.amount, 0))", "as": "amount" }
+      ],
+      "order_by": [["h.deposit_date", "asc"], ["h.deposit_account", "asc"]],
+      "default_limit": 20000
+    },
+    "filters": [{ "key": "period", "type": "date_range", "label": "Deposit Date" }, { "key": "deposit_account", "type": "text", "label": "Depository Account" }],
+    "columns": [
+      { "key": "deposit_date", "label": "Date", "format": "date" },
+      { "key": "depository_account", "label": "Depository Account", "width": "22ch" },
+      { "key": "deposit_count", "label": "Deposits", "format": "number" },
+      { "key": "cash_amount", "label": "Cash", "format": "currency" },
+      { "key": "cheque_amount", "label": "Cheque", "format": "currency" },
+      { "key": "amount", "label": "Total", "format": "currency" }
+    ],
+    "totals": ["deposit_count", "cash_amount", "cheque_amount", "amount"]
+  },
+  {
+    "slug": "accounting-cashier-switching",
+    "icon": "arrows-left-right",
+    "title": "Cashier Switching Report",
+    "legacy_code": "TPRX035",
+    "category": "Accounting",
+    "description": "Cheques swapped at the counter — what was withdrawn, what replaced it, and the difference (legacy ReportsSW).",
+    "builder": "generic",
+    "params": {
+      "from": "cashier_switchings",
+      "alias": "h",
+      "deleted_at": true,
+      "date_column": "h.doc_date",
+      "joins": [{ "table": "customers", "alias": "c", "on": ["h.customer_id", "c.id"] }],
+      "where": [{ "column": "h.doc_status_id", "op": "in_status", "value": ["POSTED"] }],
+      "filters": [{ "param": "customer_id", "column": "h.customer_id" }],
+      "select": [
+        { "expr": "h.id", "as": "sw_no" },
+        { "expr": "h.doc_date", "as": "doc_date" },
+        { "expr": "c.name", "as": "customer_name" },
+        { "expr": "h.withdrawn_check_no", "as": "withdrawn_check_no" },
+        { "expr": "h.withdrawn_bank", "as": "withdrawn_bank" },
+        { "expr": "h.withdrawn_amount", "as": "withdrawn_amount" },
+        { "expr": "h.replacement_type", "as": "replacement_type" },
+        { "expr": "h.replacement_check_no", "as": "replacement_check_no" },
+        { "expr": "h.replacement_amount", "as": "replacement_amount" },
+        { "raw": "coalesce(h.replacement_amount, 0) - coalesce(h.withdrawn_amount, 0)", "as": "difference" }
+      ],
+      "order_by": [["h.doc_date", "asc"], ["h.id", "asc"]],
+      "default_limit": 20000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Period" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" }
+    ],
+    "columns": [
+      { "key": "sw_no", "label": "SW No." },
+      { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "customer_name", "label": "Customer", "width": "24ch" },
+      { "key": "withdrawn_check_no", "label": "Withdrawn Check", "format": "mono" },
+      { "key": "withdrawn_bank", "label": "Bank", "width": "16ch" },
+      { "key": "withdrawn_amount", "label": "Withdrawn", "format": "currency" },
+      { "key": "replacement_type", "label": "Repl. Type", "width": "10ch" },
+      { "key": "replacement_check_no", "label": "Repl. Check", "format": "mono" },
+      { "key": "replacement_amount", "label": "Replacement", "format": "currency" },
+      { "key": "difference", "label": "Difference", "format": "currency" }
+    ],
+    "totals": ["withdrawn_amount", "replacement_amount", "difference"]
+  },
+  {
+    "slug": "accounting-arp-daily-summary",
+    "icon": "clipboard-text",
+    "title": "A/R Payment Daily Summary",
+    "legacy_code": "ARP014",
+    "category": "Accounting",
+    "description": "Posted collections per day and collector, split by tender (legacy AR PAYMENT DAILY SUMMARY).",
+    "builder": "generic",
+    "params": {
+      "from": "ar_payments",
+      "alias": "h",
+      "deleted_at": true,
+      "date_column": "h.doc_date",
+      "where": [
+        { "column": "h.posted_by_id", "op": "not_null" },
+        { "column": "h.cancelled_reason", "op": "null" }
+      ],
+      "filters": [{ "param": "collector_code", "column": "h.collector_code" }],
+      "group_by": ["h.doc_date", "h.collector_code"],
+      "select": [
+        { "expr": "h.doc_date", "as": "doc_date" },
+        { "expr": "h.collector_code", "as": "collector_code" },
+        { "raw": "count(*)", "as": "payment_count" },
+        { "raw": "sum(coalesce(h.si_count, 0))", "as": "invoice_count" },
+        { "raw": "sum(coalesce(h.pay_cash, 0))", "as": "cash" },
+        { "raw": "sum(coalesce(h.pay_check, 0))", "as": "cheque" },
+        { "raw": "sum(coalesce(h.pay_cm, 0))", "as": "credit_memo" },
+        { "raw": "sum(coalesce(h.pay_cn, 0))", "as": "credit_note" },
+        { "raw": "sum(coalesce(h.amount_paid, 0))", "as": "collected" },
+        { "raw": "sum(coalesce(h.amount_ar, 0))", "as": "balance" }
+      ],
+      "order_by": [["h.doc_date", "asc"], ["h.collector_code", "asc"]],
+      "default_limit": 20000
+    },
+    "filters": [{ "key": "period", "type": "date_range", "label": "Period" }, { "key": "collector_code", "type": "text", "label": "Collector" }],
+    "columns": [
+      { "key": "doc_date", "label": "Date", "format": "date" },
+      { "key": "collector_code", "label": "Collector", "format": "mono" },
+      { "key": "payment_count", "label": "Collections", "format": "number" },
+      { "key": "invoice_count", "label": "Invoices", "format": "number" },
+      { "key": "cash", "label": "Cash", "format": "currency" },
+      { "key": "cheque", "label": "Cheque", "format": "currency" },
+      { "key": "credit_memo", "label": "C.M.", "format": "currency" },
+      { "key": "credit_note", "label": "C.N.", "format": "currency" },
+      { "key": "collected", "label": "Collected", "format": "currency" },
+      { "key": "balance", "label": "Balance", "format": "currency" }
+    ],
+    "totals": ["payment_count", "invoice_count", "cash", "cheque", "credit_memo", "credit_note", "collected", "balance"]
+  },
+  {
+    "slug": "accounting-customer-pdc-summary",
+    "icon": "user-list",
+    "title": "Customer PDC Summary",
+    "legacy_code": "ALEDGER-PDCC",
+    "category": "Accounting",
+    "description": "Uncleared postdated customer cheques per customer — the count and the exposure.",
+    "builder": "generic",
+    "params": {
+      "from": "cheques",
+      "alias": "h",
+      "deleted_at": true,
+      "date_column": "h.maturity_date",
+      "joins": [{ "table": "customers", "alias": "c", "on": ["h.customer_id", "c.id"] }],
+      "where": [
+        { "column": "h.cheque_type", "op": "=", "value": "POSTDATED" },
+        { "column": "h.cleared_date", "op": "null" },
+        { "column": "h.bounced_date", "op": "null" },
+        { "column": "h.doc_status_id", "op": "in_status", "value": ["POSTED"] }
+      ],
+      "filters": [{ "param": "customer_id", "column": "h.customer_id" }],
+      "group_by": ["h.customer_id", "c.code", "c.name"],
+      "select": [
+        { "expr": "c.code", "as": "customer_code" },
+        { "expr": "c.name", "as": "customer_name" },
+        { "raw": "count(*)", "as": "pdc_count" },
+        { "raw": "sum(coalesce(h.amount, 0))", "as": "pdc_amount" },
+        { "raw": "min(h.maturity_date)", "as": "earliest_maturity" },
+        { "raw": "max(h.maturity_date)", "as": "latest_maturity" }
+      ],
+      "order_by": [["c.name", "asc"]],
+      "default_limit": 20000
+    },
+    "filters": [
+      { "key": "period", "type": "date_range", "label": "Maturity" },
+      { "key": "customer_id", "type": "lookup_multi", "source": "customers", "label": "Customer" }
+    ],
+    "columns": [
+      { "key": "customer_code", "label": "Code", "format": "mono" },
+      { "key": "customer_name", "label": "Customer", "width": "28ch" },
+      { "key": "pdc_count", "label": "PDC Count", "format": "number" },
+      { "key": "pdc_amount", "label": "PDC Amount", "format": "currency" },
+      { "key": "earliest_maturity", "label": "Earliest", "format": "date" },
+      { "key": "latest_maturity", "label": "Latest", "format": "date" }
+    ],
+    "totals": ["pdc_count", "pdc_amount"]
+  },
+  {
+    "slug": "accounting-supplier-pdc-summary",
+    "icon": "truck",
+    "title": "Supplier PDC Summary",
+    "legacy_code": "ALEDGER-PDCS",
+    "category": "Accounting",
+    "description": "Cheques issued to suppliers per payee — count and amount. Sourced from vouchers, which is where an issued cheque is recorded; the period filter selects the maturity window.",
+    "builder": "generic",
+    "params": {
+      "from": "vouchers",
+      "alias": "h",
+      "deleted_at": true,
+      "date_column": "h.check_date",
+      "where": [
+        { "column": "h.check_no", "op": "not_null" },
+        { "column": "h.doc_status_id", "op": "in_status", "value": ["POSTED"] }
+      ],
+      "filters": [{ "param": "check_bank", "column": "h.check_bank" }],
+      "group_by": ["h.pay_to"],
+      "select": [
+        { "expr": "h.pay_to", "as": "payee" },
+        { "raw": "count(*)", "as": "pdc_count" },
+        { "raw": "sum(coalesce(h.check_amount, 0))", "as": "pdc_amount" },
+        { "raw": "min(h.check_date)", "as": "earliest_maturity" },
+        { "raw": "max(h.check_date)", "as": "latest_maturity" }
+      ],
+      "order_by": [["h.pay_to", "asc"]],
+      "default_limit": 20000
+    },
+    "filters": [{ "key": "period", "type": "date_range", "label": "Cheque Date" }, { "key": "check_bank", "type": "text", "label": "Bank" }],
+    "columns": [
+      { "key": "payee", "label": "Payee", "width": "30ch" },
+      { "key": "pdc_count", "label": "PDC Count", "format": "number" },
+      { "key": "pdc_amount", "label": "PDC Amount", "format": "currency" },
+      { "key": "earliest_maturity", "label": "Earliest", "format": "date" },
+      { "key": "latest_maturity", "label": "Latest", "format": "date" }
+    ],
+    "totals": ["pdc_count", "pdc_amount"]
+  }
+]

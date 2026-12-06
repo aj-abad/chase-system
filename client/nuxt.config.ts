@@ -1,0 +1,43 @@
+import tailwindcss from "@tailwindcss/vite";
+
+// https://nuxt.com/docs/api/configuration/nuxt-config
+export default defineNuxtConfig({
+  ssr: false,
+  compatibilityDate: "2025-07-15",
+  modules: ["@vueuse/nuxt", "@arcon.mobi/nuxt-cmdk", "motion-v/nuxt"],
+  cmdk: {
+    paletteShortcut: "mod+k",
+    search: "fuzzy",
+    sequenceTimeoutMs: 1500,
+  },
+  devtools: { enabled: false },
+  imports: {
+    dirs: ["composables/**"],
+    presets: [
+      {
+        from: "@tanstack/vue-query",
+        imports: ["useQuery", "useQueryClient", "useMutation", "useInfiniteQuery"],
+      },
+    ],
+  },
+  css: ["~/assets/css/main.css"],
+  runtimeConfig: {
+    public: {
+      backendUrl: "http://localhost:8000",
+      backendHostFromBrowser: false,
+      reverbPort: 8090,
+    },
+  },
+  app: {
+    head: {
+      title: "Chase RMS",
+      link: [{ rel: "icon", type: "image/png", href: "/favicon.png" }],
+      htmlAttrs: {
+        lang: "en",
+      },
+    },
+  },
+  vite: {
+    plugins: [tailwindcss() as any],
+  },
+});
