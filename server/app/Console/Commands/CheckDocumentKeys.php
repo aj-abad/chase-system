@@ -56,7 +56,7 @@ class CheckDocumentKeys extends Command
         );
 
         if (array_filter($unhealthy, fn ($s) => $s['dup_ids'] > 0)) {
-            $this->warn('Duplicate ids mean the database was loaded without its keys: rebuild it with `snapshot:restore` or `etl:all --fresh`.');
+            $this->warn('Duplicate ids mean the database was loaded without its keys. Restore from a complete archive with pg_restore or rebuild with etl:all --fresh.');
         } elseif (! $this->option('fix')) {
             $this->warn('Run again with --fix to restore primary keys and advance sequences.');
         }

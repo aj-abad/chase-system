@@ -26,6 +26,8 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /storage/snapshots
+/storage/app/backups
+/storage/app/upgrade-backups
 /storage/app/sms
 /app/Console/Commands/Etl/CreditNotes/*.sql
 /app/Console/Commands/Etl/Payables/*.sql

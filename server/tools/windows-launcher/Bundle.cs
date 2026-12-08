@@ -11,23 +11,24 @@ internal static class Bundle
     private const string FirstLine = "# BEGIN CHASE LAUNCHER SETTINGS";
     private const string LastLine = "# END CHASE LAUNCHER SETTINGS";
 
-    public static string Install(string dataDirectory)
+    public static string Install(string dataDirectory, string bucket = "versions")
     {
-        var destination = Path.Combine(dataDirectory, "app");
         using (var payload = Assembly.GetExecutingAssembly().GetManifestResourceStream("Chase.Payload.zip"))
         using (var sha = SHA256.Create())
         {
-            var hash = Convert.ToBase64String(sha.ComputeHash(payload));
+            var hash = BitConverter.ToString(sha.ComputeHash(payload)).Replace("-", "").ToLowerInvariant();
+            var packages = Path.Combine(dataDirectory, bucket);
+            var destination = Path.Combine(packages, hash.Substring(0, 20));
             var versionFile = Path.Combine(destination, "bundle.sha256");
             if (Directory.Exists(destination))
             {
                 if (!File.Exists(versionFile) || File.ReadAllText(versionFile) != hash)
-                    throw new InvalidOperationException(
-                        "Chase-data contains a different release. Put this executable in a new folder.");
+                    throw new InvalidOperationException("The extracted Chase package has an invalid version marker.");
                 return destination;
             }
 
-            var temporary = Path.Combine(dataDirectory, "unpack-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(packages);
+            var temporary = Path.Combine(packages, "new-" + Guid.NewGuid().ToString("N").Substring(0, 8));
             try
             {
                 payload.Position = 0;
@@ -41,13 +42,77 @@ internal static class Bundle
                 if (Directory.Exists(temporary))
                     Directory.Delete(temporary, true);
             }
+            return destination;
         }
-        return destination;
     }
 
-    public static void Configure(string server, string lanAddress, int spaPort, int apiPort, int reverbPort)
+    public static FileStream LockInstallation(string dataDirectory)
     {
-        var path = Path.Combine(server, ".env");
+        Directory.CreateDirectory(dataDirectory);
+        try
+        {
+            return File.Open(Path.Combine(dataDirectory, "launcher.lock"), FileMode.OpenOrCreate,
+                FileAccess.Write, FileShare.None);
+        }
+        catch (IOException error)
+        {
+            throw new IOException("Chase or the ETL tool is using this installation. Close it and retry.", error);
+        }
+    }
+
+    public static string ConfigurationFile(string dataDirectory)
+    {
+        var path = Path.Combine(dataDirectory, ".env");
+        var legacy = Path.Combine(dataDirectory, "app", "server", ".env");
+        if (!File.Exists(path) && File.Exists(legacy))
+        {
+            var temporary = path + ".import";
+            File.Copy(legacy, temporary, true);
+            File.Move(temporary, path);
+        }
+        return path;
+    }
+
+    public static void InitializeStorage(string dataDirectory)
+    {
+        var storage = Path.Combine(dataDirectory, "storage");
+        var legacy = Path.Combine(dataDirectory, "app", "server", "storage");
+        if (!Directory.Exists(storage) && Directory.Exists(legacy))
+        {
+            var temporary = Path.Combine(dataDirectory, "storage-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            try
+            {
+                CopyStorage(legacy, temporary);
+                Directory.Move(temporary, storage);
+            }
+            finally
+            {
+                if (Directory.Exists(temporary))
+                    Directory.Delete(temporary, true);
+            }
+        }
+        foreach (var path in new[] { "framework/cache/data", "framework/sessions", "framework/views", "logs" })
+            Directory.CreateDirectory(Path.Combine(storage, path));
+    }
+
+    private static void CopyStorage(string source, string destination)
+    {
+        if ((File.GetAttributes(source) & FileAttributes.ReparsePoint) != 0)
+            throw new IOException("Move the linked storage folder into Chase-data/storage before upgrading.");
+        Directory.CreateDirectory(destination);
+        foreach (var file in Directory.EnumerateFiles(source))
+        {
+            if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("Move linked storage files into Chase-data/storage before upgrading.");
+            File.Copy(file, Path.Combine(destination, Path.GetFileName(file)));
+        }
+        foreach (var directory in Directory.EnumerateDirectories(source))
+            CopyStorage(directory, Path.Combine(destination, Path.GetFileName(directory)));
+    }
+
+    public static void Configure(string dataDirectory, string server, string lanAddress, int spaPort, int apiPort, int reverbPort)
+    {
+        var path = ConfigurationFile(dataDirectory);
         var exists = File.Exists(path);
         var original = exists ? File.ReadAllText(path) : "";
         var content = original;

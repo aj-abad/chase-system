@@ -151,7 +151,6 @@ return [
         'users' => ['group' => 'System', 'actions' => ['view', 'create', 'edit', 'delete']],
         'roles' => ['group' => 'System', 'actions' => ['view', 'edit']],
         'modules' => ['group' => 'System', 'actions' => ['view', 'create', 'edit', 'delete']],
-        'database-backups' => ['group' => 'System', 'actions' => ['view', 'create', 'delete'], 'extra' => ['download']],
         'sms-messages' => ['group' => 'System', 'actions' => ['view'], 'extra' => ['ingest', 'reprocess']],
         'sms-bad-orders' => ['group' => 'System', 'actions' => ['view'], 'extra' => ['resolve']],
         'vendors' => ['group' => 'System', 'actions' => ['view', 'edit'], 'extra' => ['link']],

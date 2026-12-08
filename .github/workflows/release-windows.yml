@@ -1,0 +1,105 @@
+name: Release Chase for Windows
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: bcmath, curl, dom, fileinfo, gd, mbstring, openssl, pdo_pgsql, xmlreader, zip
+          coverage: none
+          tools: composer:v2
+      - name: Build and verify the executable
+        shell: pwsh
+        run: |
+          pnpm run build:windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\dist\Chase.exe --init --lan-ip 127.0.0.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:PATH = "$env:PGBIN;$env:PATH"
+          $cluster = Join-Path $env:RUNNER_TEMP 'chase-release-postgres'
+          initdb.exe -D $cluster -U chase --auth=trust --no-locale -E UTF8
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pg_ctl.exe -D $cluster -l (Join-Path $env:RUNNER_TEMP 'chase-release-pg.log') -w -t 20 -o '-h 127.0.0.1 -p 55432' start
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:DB_HOST = '127.0.0.1'
+          $env:DB_PORT = '55432'
+          $env:DB_DATABASE = 'postgres'
+          $env:DB_USERNAME = 'chase'
+          $env:CACHE_STORE = 'array'
+          $env:QUEUE_CONNECTION = 'sync'
+          $launcher = $null
+          try {
+            $launcher = Start-Process -FilePath '.\dist\Chase.exe' -ArgumentList '--headless', '--no-update', '--lan-ip', '127.0.0.1' -WindowStyle Hidden -PassThru -RedirectStandardOutput 'dist/startup.out' -RedirectStandardError 'dist/startup.err'
+            $deadline = [DateTime]::UtcNow.AddSeconds(60)
+            while ($true) {
+              if ($launcher.HasExited) { throw "Chase exited with code $($launcher.ExitCode)." }
+              try {
+                Invoke-WebRequest 'http://127.0.0.1:8000/up' -TimeoutSec 2 | Out-Null
+                Invoke-WebRequest 'http://127.0.0.1:3000/' -TimeoutSec 2 | Out-Null
+                [Net.Sockets.TcpClient]::new('127.0.0.1', 8090).Dispose()
+                $archive = Get-ChildItem -LiteralPath 'dist/Chase backups' -Filter 'auto-*.dump' -File -ErrorAction SilentlyContinue |
+                  Select-Object -First 1
+                if (!$archive) { throw 'Waiting for the native automatic backup.' }
+                pg_restore.exe --list $archive.FullName | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw 'The automatic backup could not be read by pg_restore.' }
+                break
+              } catch {
+                if ([DateTime]::UtcNow -ge $deadline) { throw }
+                Start-Sleep -Milliseconds 250
+              }
+            }
+          } finally {
+            if ($launcher -and !$launcher.HasExited) {
+              $launcher.Kill()
+              $launcher.WaitForExit()
+            }
+            pg_ctl.exe -D $cluster -w -t 20 -m fast stop
+            if ($launcher) { Get-Content -LiteralPath 'dist/startup.out', 'dist/startup.err' }
+          }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: chase-windows
+          path: |
+            dist/Chase.exe
+            dist/ChaseETL.exe
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: chase-windows
+      - name: Publish to GitHub Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release_options=(--verify-tag --generate-notes)
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            release_options+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" ./Chase.exe ./ChaseETL.exe --repo "$GITHUB_REPOSITORY" "${release_options[@]}"

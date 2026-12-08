@@ -12,7 +12,6 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerDiscountController;
 use App\Http\Controllers\CustomerValueCardController;
 use App\Http\Controllers\DamageMemoController;
-use App\Http\Controllers\DatabaseBackupController;
 use App\Http\Controllers\DispatchClearingController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\LocationTransferController;
@@ -480,13 +479,6 @@ Route::middleware(['auth:sanctum', AuthorizeRoute::class])->group(function () {
     Route::post('van-loadings/{vanLoading}/unpost', [VanLoadingController::class, 'unpost']);
     Route::post('van-loadings/{vanLoading}/cancel', [VanLoadingController::class, 'cancel']);
 
-    // Database Backups — list/create/delete pg_dump files on disk. The signed
-    // download route lives outside the auth group (see bottom of file).
-    Route::get('database-backups', [DatabaseBackupController::class, 'index']);
-    Route::post('database-backups', [DatabaseBackupController::class, 'store']);
-    Route::delete('database-backups/{filename}', [DatabaseBackupController::class, 'destroy'])
-        ->where('filename', '[A-Za-z0-9._-]+');
-
     /*
     |--------------------------------------------------------------------------
     | Reports (read-only) — data-driven from storage/app/reports/registry.json.
@@ -500,11 +492,3 @@ Route::middleware(['auth:sanctum', AuthorizeRoute::class])->group(function () {
         Route::get('{slug}', [ReportController::class, 'show'])->name('show');
     });
 });
-
-// Signed, time-limited backup download — outside the auth group so it works as a
-// plain <a href> (no session/XSRF). Links are minted by DatabaseBackupController
-// via URL::temporarySignedRoute and expire after 30 minutes.
-Route::get('database-backups/{filename}/download', [DatabaseBackupController::class, 'download'])
-    ->middleware('signed:relative')
-    ->where('filename', '[A-Za-z0-9._-]+')
-    ->name('database-backups.download');

@@ -33,7 +33,7 @@ class PdfFactory
     private static function ensureFontPath(array $options = []): void
     {
         if (! defined('FPDF_FONTPATH')) {
-            define('FPDF_FONTPATH', (string) ($options['font_dir'] ?? storage_path('fonts').'/'));
+            define('FPDF_FONTPATH', (string) ($options['font_dir'] ?? base_path('storage/fonts').'/'));
         }
     }
 
@@ -161,7 +161,7 @@ class PdfFactory
         $pdf->SetAutoPageBreak($autoPageBreak, $autoPageBreakMargin);
 
         $fontFamily = (string) ($options['font_family'] ?? self::DEFAULT_FONT_FAMILY);
-        $fontDir = (string) ($options['font_dir'] ?? storage_path('fonts').'/');
+        $fontDir = (string) ($options['font_dir'] ?? base_path('storage/fonts').'/');
         $fonts = $options['fonts'] ?? [
             ['style' => '', 'file' => 'GeistMono-Regular.php'],
             ['style' => 'B', 'file' => 'GeistMono-Bold.php'],

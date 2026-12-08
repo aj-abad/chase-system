@@ -15,7 +15,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Report definitions live in a flat JSON registry (prototype source of truth).
         $this->app->singleton(ReportRegistry::class, fn () => new ReportRegistry(
-            storage_path('app/reports/registry.json'),
+            base_path('storage/app/reports/registry.json'),
         ));
     }
 

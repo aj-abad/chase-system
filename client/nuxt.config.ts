@@ -28,6 +28,12 @@ export default defineNuxtConfig({
       reverbPort: 8090,
     },
   },
+  nitro: {
+    prerender: {
+      // Windows packaging writes multiple routes under the same output directories.
+      concurrency: process.env.NUXT_PUBLIC_BACKEND_HOST_FROM_BROWSER === "true" ? 1 : undefined,
+    },
+  },
   app: {
     head: {
       title: "Chase RMS",

@@ -9,8 +9,8 @@ if ($file !== false && is_file($file)
     return false;
 }
 
-if (! in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)
-    || ! str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'text/html')) {
+$isNavigation = $uri === '/' || str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'text/html');
+if (! in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true) || ! $isNavigation) {
     http_response_code(404);
 
     return;

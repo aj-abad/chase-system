@@ -36,7 +36,6 @@ import {
   PhChatDots,
   PhCubeFocus,
   PhDatabase,
-  PhFloppyDisk,
   PhHandCoins,
   PhPackage,
   PhShieldCheck,
@@ -128,11 +127,6 @@ const links: Record<string, NavLink[]> = {
       name: "Suppliers",
       href: "/suppliers",
       icon: PhTruck,
-    },
-    {
-      name: "Database Backups",
-      href: "/database-backups",
-      icon: PhFloppyDisk,
     },
   ],
   Administration: [

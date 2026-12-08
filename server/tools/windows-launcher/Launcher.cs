@@ -1,40 +1,58 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Threading;
+using System.Windows.Forms;
 
 internal static class Launcher
 {
     private const int SpaPort = 3000;
     private const int ApiPort = 8000;
     private const int ReverbPort = 8090;
-    private static volatile bool stopping;
+    internal const int Updating = -1;
 
+    [STAThread]
     private static int Main(string[] args)
     {
+        var interactive = false;
+        // The Framework compiler targets legacy path handling by default.
+        AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling", false);
+        AppContext.SetSwitch("Switch.System.IO.BlockLongPaths", false);
         try
         {
-            var initialize = false;
-            IPAddress address = null;
+            if (args.Length > 0 && args[0] == "--apply-update")
+                return ReleaseUpdate.Apply(args);
+
+            var options = new LauncherOptions();
             for (var index = 0; index < args.Length; index++)
             {
                 switch (args[index])
                 {
                     case "--help":
-                        Console.WriteLine("Chase.exe [--init] [--lan-ip <IPv4 address>]");
+                        Console.WriteLine("Chase.exe [--init] [--headless] [--no-update] [--lan-ip <IPv4 address>]");
                         Console.WriteLine("  --init    Unpack and configure the app without starting it.");
+                        Console.WriteLine("  --headless    Start the services and backups in the console.");
+                        Console.WriteLine("  --no-update    Start the installed release without checking GitHub.");
                         return 0;
                     case "--init":
-                        initialize = true;
+                        options.Initialize = true;
+                        break;
+                    case "--headless":
+                        options.Headless = true;
+                        break;
+                    case "--no-update":
+                        options.SkipUpdate = true;
                         break;
                     case "--lan-ip":
-                        if (++index >= args.Length || !IPAddress.TryParse(args[index], out address)
-                            || address.AddressFamily != AddressFamily.InterNetwork || address.Equals(IPAddress.Any))
+                        if (++index >= args.Length || !IPAddress.TryParse(args[index], out options.Address)
+                            || options.Address.AddressFamily != AddressFamily.InterNetwork || options.Address.Equals(IPAddress.Any))
                             throw new ArgumentException("--lan-ip requires a specific IPv4 address.");
                         break;
                     default:
@@ -42,44 +60,97 @@ internal static class Launcher
                 }
             }
 
-            using (var spa = new RequiredPort(SpaPort, "Nuxt SPA"))
-            using (var api = new RequiredPort(ApiPort, "Laravel API"))
-            using (var reverb = new RequiredPort(ReverbPort, "Laravel Reverb"))
+            var installation = AppDomain.CurrentDomain.BaseDirectory;
+            var data = Path.Combine(installation, "Chase-data");
+            if (options.Headless || options.Initialize)
             {
-                if (!initialize)
+                using (var cancellation = new CancellationTokenSource())
                 {
-                    var unavailable = new[] { spa, api, reverb }.Where(port => !port.Reserve()).ToArray();
-                    if (unavailable.Length > 0)
+                    ConsoleCancelEventHandler cancel = (sender, eventArgs) =>
                     {
-                        Console.Error.WriteLine("Chase could not start. Unavailable TCP ports:");
-                        foreach (var port in unavailable)
-                            Console.Error.WriteLine("  {0} ({1}): {2}", port.Number, port.Name, port.Error);
-                        return 2;
+                        eventArgs.Cancel = true;
+                        cancellation.Cancel();
+                    };
+                    Console.CancelKeyPress += cancel;
+                    try
+                    {
+                        var backups = options.Initialize ? null : new BackupManager(installation, data);
+                        var result = Launch(options, data, backups, null, cancellation.Token);
+                        return result == Updating ? 0 : result;
                     }
-                }
-
-                var data = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Chase-data");
-                Directory.CreateDirectory(data);
-                using (File.Open(Path.Combine(data, "launcher.lock"), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
-                {
-                    var install = Bundle.Install(data);
-                    var server = Path.Combine(install, "server");
-                    var client = Path.Combine(install, "client");
-                    var host = (address ?? FindLanAddress()).ToString();
-                    Bundle.Configure(server, host, SpaPort, ApiPort, ReverbPort);
-                    if (initialize)
+                    catch (OperationCanceledException)
                     {
-                        Console.WriteLine("Chase configuration: " + Path.Combine(server, ".env"));
                         return 0;
                     }
-                    return Run(FindPhp(), host, server, client, spa, api, reverb);
+                    finally
+                    {
+                        Console.CancelKeyPress -= cancel;
+                    }
                 }
+            }
+
+            interactive = true;
+            HideStandaloneConsole();
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            using (var window = new LauncherForm(options, data, new BackupManager(installation, data)))
+            {
+                Application.Run(window);
+                return window.ExitCode;
             }
         }
         catch (Exception error)
         {
             Console.Error.WriteLine("Chase: " + error.Message);
+            if (interactive)
+                MessageBox.Show(error.Message, "Chase", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
+        }
+    }
+
+    internal static int Launch(LauncherOptions options, string data, BackupManager backups,
+        Action<string, string> report, CancellationToken token)
+    {
+        using (var spa = new RequiredPort(SpaPort, "Nuxt app"))
+        using (var api = new RequiredPort(ApiPort, "Chase API"))
+        using (var reverb = new RequiredPort(ReverbPort, "Reverb"))
+        {
+            if (!options.Initialize)
+            {
+                var unavailable = new[] { spa, api, reverb }.Where(port => !port.Reserve()).ToArray();
+                if (unavailable.Length != 0)
+                {
+                    var details = unavailable.Select(port => port.Number + " (" + port.Name + ") · " + port.Error);
+                    var error = "Chase could not start. Unavailable TCP ports." + Environment.NewLine +
+                        string.Join(Environment.NewLine, details);
+                    if (report != null)
+                        report(error, null);
+                    Console.Error.WriteLine(error);
+                    return 2;
+                }
+            }
+
+            using (Bundle.LockInstallation(data))
+            {
+                token.ThrowIfCancellationRequested();
+                ReleaseUpdate.CleanCompletedUpdate(data);
+                if (!options.Initialize && !options.SkipUpdate &&
+                    ReleaseUpdate.TryStart(data, options.Address == null ? null : options.Address.ToString(), options.Headless))
+                    return Updating;
+
+                var install = Bundle.Install(data);
+                var server = Path.Combine(install, "server");
+                var client = Path.Combine(install, "client");
+                var host = (options.Address ?? FindLanAddress()).ToString();
+                Bundle.InitializeStorage(data);
+                Bundle.Configure(data, server, host, SpaPort, ApiPort, ReverbPort);
+                if (options.Initialize)
+                {
+                    Console.WriteLine("Chase configuration: " + Path.Combine(data, ".env"));
+                    return 0;
+                }
+                return Run(RuntimeProcess.FindPhp(), host, server, client, spa, api, reverb, backups, report, token);
+            }
         }
     }
 
@@ -102,109 +173,90 @@ internal static class Launcher
         return addresses.FirstOrDefault() ?? IPAddress.Loopback;
     }
 
-    private static string FindPhp()
-    {
-        var path = Environment.GetEnvironmentVariable("PATH") ?? "";
-        foreach (var directory in path.Split(Path.PathSeparator))
-        {
-            if (string.IsNullOrWhiteSpace(directory))
-                continue;
-            var executable = Path.Combine(directory.Trim().Trim('"'), "php.exe");
-            if (Path.IsPathRooted(executable) && File.Exists(executable))
-                return executable;
-        }
-        throw new InvalidOperationException("php.exe was not found on PATH. Install PHP 8.4 or 8.5 and add its folder to PATH.");
-    }
-
     private static int Run(string php, string host, string server, string client,
-        RequiredPort spa, RequiredPort api, RequiredPort reverb)
+        RequiredPort spa, RequiredPort api, RequiredPort reverb, BackupManager backups,
+        Action<string, string> report, CancellationToken token)
     {
-        ConsoleCancelEventHandler cancel = (sender, args) =>
-        {
-            args.Cancel = true;
-            stopping = true;
-        };
-        Console.CancelKeyPress += cancel;
         var processes = new Dictionary<string, Process>();
         try
         {
             using (var job = new WindowsJob())
             {
+                if (report != null)
+                    report("Preparing Chase…", null);
                 RunSetup(job, php, server, "-r \"if (!extension_loaded('pdo_pgsql')) { fwrite(STDERR, 'Enable the PHP pdo_pgsql extension.' . PHP_EOL); exit(1); } require 'vendor/autoload.php';\"",
-                    "PHP requirements");
-                RunSetup(job, php, server, "artisan config:clear --no-interaction", "Laravel configuration");
+                    "PHP requirements", token);
+                RunSetup(job, php, server, "artisan config:clear --no-interaction", "Laravel configuration", token);
+                var configuration = LauncherConfiguration.Read(job, php, server, token);
+                backups.InitializeSettings(configuration);
+                if (report != null)
+                    report("Checking the database schema…", null);
+                DatabaseUpgrade.Run(job, php, server, configuration.Database, backups, token);
 
                 Start(job, php, Path.Combine(server, "public"),
                     "-S 0.0.0.0:" + ApiPort + " ..\\vendor\\laravel\\framework\\src\\Illuminate\\Foundation\\resources\\server.php",
-                    api.Name, processes, api);
+                    api.Name, processes, token, api);
                 Start(job, php, server, "artisan reverb:start --host=0.0.0.0 --port=" + ReverbPort + " --no-interaction",
-                    reverb.Name, processes, reverb);
-                Start(job, php, client, "-S 0.0.0.0:" + SpaPort + " ..\\spa-router.php", spa.Name, processes, spa);
+                    reverb.Name, processes, token, reverb);
+                Start(job, php, client, "-S 0.0.0.0:" + SpaPort + " ..\\spa-router.php", spa.Name, processes, token, spa);
                 Start(job, php, server, "artisan queue:work --tries=1 --timeout=0 --no-interaction",
-                    "Laravel queue", processes);
-                Start(job, php, server, "artisan schedule:work --no-interaction", "Laravel scheduler", processes);
+                    "Laravel queue", processes, token);
 
-                Console.WriteLine("Chase is listening at http://{0}:{1}. Press Ctrl+C to stop.", host, SpaPort);
-                while (!stopping)
+                var url = "http://" + host + ":" + SpaPort;
+                Console.WriteLine("Chase is listening at " + url + ". Press Ctrl+C to stop.");
+                if (report != null)
+                    report("Chase is running", url);
+                using (var schedule = new BackupSchedule(backups, configuration.Database, token))
                 {
-                    VerifyRunning(processes);
-                    Thread.Sleep(200);
+                    do
+                    {
+                        VerifyRunning(processes, token);
+                        schedule.Tick();
+                    } while (!token.WaitHandle.WaitOne(200));
                 }
             }
         }
-        catch (OperationCanceledException)
-        {
-            return 0;
-        }
         finally
         {
-            Console.CancelKeyPress -= cancel;
             foreach (var process in processes.Values)
                 process.Dispose();
         }
         return 0;
     }
 
-    private static void RunSetup(WindowsJob job, string php, string directory, string arguments, string name)
+    private static void RunSetup(WindowsJob job, string php, string directory, string arguments, string name,
+        CancellationToken token)
     {
-        if (stopping)
-            throw new OperationCanceledException();
-        using (var process = job.Start(PhpCommand(php, directory, arguments)))
+        token.ThrowIfCancellationRequested();
+        using (var process = job.Start(RuntimeProcess.PhpCommand(php, directory, arguments)))
         {
-            while (!process.WaitForExit(100))
-            {
-                if (stopping)
-                    throw new OperationCanceledException();
-            }
-            if (process.ExitCode != 0 && !stopping)
+            RuntimeProcess.Wait(process, token);
+            if (process.ExitCode != 0)
                 throw new InvalidOperationException(name + " failed (exit " + process.ExitCode + ").");
         }
     }
 
     private static void Start(WindowsJob job, string php, string directory, string arguments, string name,
-        Dictionary<string, Process> processes, RequiredPort port = null)
+        Dictionary<string, Process> processes, CancellationToken token, RequiredPort port = null)
     {
-        if (stopping)
-            throw new OperationCanceledException();
+        token.ThrowIfCancellationRequested();
         if (port != null)
             port.Dispose();
-        processes.Add(name, job.Start(PhpCommand(php, directory, arguments)));
+        processes.Add(name, job.Start(RuntimeProcess.PhpCommand(php, directory, arguments)));
         if (port == null)
             return;
 
         var wait = Stopwatch.StartNew();
         while (wait.Elapsed < TimeSpan.FromSeconds(10))
         {
-            if (stopping)
-                throw new OperationCanceledException();
-            VerifyRunning(processes);
+            VerifyRunning(processes, token);
             using (var connection = new TcpClient(AddressFamily.InterNetwork))
             {
                 try
                 {
                     if (connection.ConnectAsync(IPAddress.Loopback, port.Number).Wait(150))
                     {
-                        VerifyRunning(processes);
+                        VerifyRunning(processes, token);
                         return;
                     }
                 }
@@ -219,10 +271,9 @@ internal static class Launcher
         throw new InvalidOperationException(name + " did not listen on TCP " + port.Number + ".");
     }
 
-    private static void VerifyRunning(Dictionary<string, Process> processes)
+    private static void VerifyRunning(Dictionary<string, Process> processes, CancellationToken token)
     {
-        if (stopping)
-            throw new OperationCanceledException();
+        token.ThrowIfCancellationRequested();
         foreach (var entry in processes)
         {
             if (entry.Value.HasExited)
@@ -230,26 +281,28 @@ internal static class Launcher
         }
     }
 
-    private static ProcessStartInfo PhpCommand(string php, string directory, string arguments)
+    private static void HideStandaloneConsole()
     {
-        var command = new ProcessStartInfo(php, arguments)
-        {
-            WorkingDirectory = directory,
-            UseShellExecute = false
-        };
-        foreach (var variable in new[] { "APP_ENV", "APP_CONFIG_CACHE", "APP_URL", "PHP_CLI_SERVER_WORKERS",
-            "SANCTUM_STATEFUL_DOMAINS", "CORS_ALLOWED_ORIGINS", "SESSION_DOMAIN", "SESSION_SECURE_COOKIE",
-            "REVERB_HOST", "REVERB_PORT", "REVERB_SCHEME", "REVERB_SERVER_HOST", "REVERB_SERVER_PORT" })
-            command.EnvironmentVariables.Remove(variable);
-        return command;
+        var console = GetConsoleWindow();
+        if (console != IntPtr.Zero && GetConsoleProcessList(new uint[1], 1) == 1)
+            ShowWindow(console, 0);
     }
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetConsoleWindow();
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetConsoleProcessList([Out] uint[] processes, uint count);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr window, int command);
 
     private sealed class RequiredPort : IDisposable
     {
         public readonly int Number;
         public readonly string Name;
         public SocketError Error { get; private set; }
-        private TcpListener listener;
+        private Socket reservation;
 
         public RequiredPort(int number, string name)
         {
@@ -259,11 +312,14 @@ internal static class Launcher
 
         public bool Reserve()
         {
-            listener = new TcpListener(IPAddress.Any, Number);
+            reservation = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
             try
             {
-                listener.ExclusiveAddressUse = true;
-                listener.Start();
+                // Keep the reservation in the launcher when PHP processes start.
+                if (!SetHandleInformation(reservation.Handle, 1, 0)) // HANDLE_FLAG_INHERIT
+                    throw new Win32Exception();
+                reservation.ExclusiveAddressUse = true;
+                reservation.Bind(new IPEndPoint(IPAddress.Any, Number));
                 return true;
             }
             catch (SocketException error)
@@ -276,10 +332,21 @@ internal static class Launcher
 
         public void Dispose()
         {
-            if (listener == null)
+            if (reservation == null)
                 return;
-            listener.Stop();
-            listener = null;
+            reservation.Dispose();
+            reservation = null;
         }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool SetHandleInformation(IntPtr handle, uint mask, uint flags);
     }
+}
+
+internal sealed class LauncherOptions
+{
+    public bool Initialize;
+    public bool Headless;
+    public bool SkipUpdate;
+    public IPAddress Address;
 }
