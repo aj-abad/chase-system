@@ -3,14 +3,9 @@ using System.IO;
 using System.IO.Compression;
 using System.Reflection;
 using System.Security.Cryptography;
-using System.Text;
-using System.Text.RegularExpressions;
 
 internal static class Bundle
 {
-    private const string FirstLine = "# BEGIN CHASE LAUNCHER SETTINGS";
-    private const string LastLine = "# END CHASE LAUNCHER SETTINGS";
-
     public static string Install(string dataDirectory, string bucket = "versions")
     {
         using (var payload = Assembly.GetExecutingAssembly().GetManifestResourceStream("Chase.Payload.zip"))
@@ -60,19 +55,6 @@ internal static class Bundle
         }
     }
 
-    public static string ConfigurationFile(string dataDirectory)
-    {
-        var path = Path.Combine(dataDirectory, ".env");
-        var legacy = Path.Combine(dataDirectory, "app", "server", ".env");
-        if (!File.Exists(path) && File.Exists(legacy))
-        {
-            var temporary = path + ".import";
-            File.Copy(legacy, temporary, true);
-            File.Move(temporary, path);
-        }
-        return path;
-    }
-
     public static void InitializeStorage(string dataDirectory)
     {
         var storage = Path.Combine(dataDirectory, "storage");
@@ -108,69 +90,5 @@ internal static class Bundle
         }
         foreach (var directory in Directory.EnumerateDirectories(source))
             CopyStorage(directory, Path.Combine(destination, Path.GetFileName(directory)));
-    }
-
-    public static void Configure(string dataDirectory, string server, string lanAddress, int spaPort, int apiPort, int reverbPort)
-    {
-        var path = ConfigurationFile(dataDirectory);
-        var exists = File.Exists(path);
-        var original = exists ? File.ReadAllText(path) : "";
-        var content = original;
-        if (!exists)
-        {
-            content = File.ReadAllText(Path.Combine(server, ".env.example"));
-            content = Regex.Replace(content, "^APP_KEY=[^\\r\\n]*", "APP_KEY=base64:" + Secret(), RegexOptions.Multiline);
-            content = Regex.Replace(content, "^REVERB_APP_SECRET=[^\\r\\n]*", "REVERB_APP_SECRET=" + Secret(), RegexOptions.Multiline);
-        }
-
-        var domains = "localhost:" + spaPort + ",127.0.0.1:" + spaPort;
-        if (lanAddress != "127.0.0.1")
-            domains += "," + lanAddress + ":" + spaPort;
-
-        var newline = content.Contains("\r\n") ? "\r\n" : "\n";
-        var block = string.Join(newline, new[] {
-            FirstLine,
-            "APP_URL=http://" + lanAddress + ":" + apiPort,
-            "SANCTUM_STATEFUL_DOMAINS=" + domains,
-            "CORS_ALLOWED_ORIGINS=http://" + domains.Replace(",", ",http://"),
-            "SESSION_DOMAIN=null",
-            "SESSION_SECURE_COOKIE=false",
-            "REVERB_HOST=127.0.0.1",
-            "REVERB_PORT=" + reverbPort,
-            "REVERB_SCHEME=http",
-            "REVERB_SERVER_HOST=0.0.0.0",
-            "REVERB_SERVER_PORT=" + reverbPort,
-            LastLine
-        });
-
-        var blockPattern = "(?ms)^" + FirstLine + "\\r?\\n.*?^" + LastLine + "(?=\\r?$)";
-        content = Regex.Replace(content, blockPattern + "(?:\\r?\\n)?", "").TrimEnd('\r', '\n');
-        if (content.Contains(FirstLine) || content.Contains(LastLine))
-            throw new InvalidOperationException("The launcher settings in " + path + " have unmatched markers.");
-        content += newline + newline + block + newline;
-        if (content == original)
-            return;
-
-        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            File.WriteAllText(temporary, content, new UTF8Encoding(false));
-            if (exists)
-                File.Replace(temporary, path, null);
-            else
-                File.Move(temporary, path);
-        }
-        finally
-        {
-            File.Delete(temporary);
-        }
-    }
-
-    private static string Secret()
-    {
-        var bytes = new byte[32];
-        using (var random = RandomNumberGenerator.Create())
-            random.GetBytes(bytes);
-        return Convert.ToBase64String(bytes);
     }
 }

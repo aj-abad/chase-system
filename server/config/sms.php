@@ -6,5 +6,6 @@ return [
     | phone-export written to the same schema (point SMS_SOURCE_DB at it).
     */
     'source_name' => env('SMS_SOURCE_NAME', 'sqlite-mock'),
-    'source_db' => env('SMS_SOURCE_DB', storage_path('app/sms/mock.db')),
+    'source_db' => env('SMS_SOURCE_DB', is_file(base_path('bootstrap/.chase-package'))
+        ? '' : storage_path('app/sms/mock.db')),
 ];

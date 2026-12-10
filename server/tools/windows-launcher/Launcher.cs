@@ -13,9 +13,9 @@ using System.Windows.Forms;
 
 internal static class Launcher
 {
-    private const int SpaPort = 3000;
-    private const int ApiPort = 8000;
-    private const int ReverbPort = 8090;
+    internal const int SpaPort = 3000;
+    internal const int ApiPort = 8000;
+    internal const int ReverbPort = 8090;
     internal const int Updating = -1;
 
     [STAThread]
@@ -37,7 +37,7 @@ internal static class Launcher
                 {
                     case "--help":
                         Console.WriteLine("Chase.exe [--init] [--headless] [--no-update] [--lan-ip <IPv4 address>]");
-                        Console.WriteLine("  --init    Unpack and configure the app without starting it.");
+                        Console.WriteLine("  --init    Unpack the app without starting it.");
                         Console.WriteLine("  --headless    Start the services and backups in the console.");
                         Console.WriteLine("  --no-update    Start the installed release without checking GitHub.");
                         return 0;
@@ -134,23 +134,77 @@ internal static class Launcher
             {
                 token.ThrowIfCancellationRequested();
                 ReleaseUpdate.CleanCompletedUpdate(data);
-                if (!options.Initialize && !options.SkipUpdate &&
-                    ReleaseUpdate.TryStart(data, options.Address == null ? null : options.Address.ToString(), options.Headless))
-                    return Updating;
-
                 var install = Bundle.Install(data);
                 var server = Path.Combine(install, "server");
                 var client = Path.Combine(install, "client");
                 var host = (options.Address ?? FindLanAddress()).ToString();
                 Bundle.InitializeStorage(data);
-                Bundle.Configure(data, server, host, SpaPort, ApiPort, ReverbPort);
                 if (options.Initialize)
                 {
-                    Console.WriteLine("Chase configuration: " + Path.Combine(data, ".env"));
+                    Console.WriteLine("Chase data folder: " + data);
                     return 0;
                 }
-                return Run(RuntimeProcess.FindPhp(), host, server, client, spa, api, reverb, backups, report, token);
+
+                var php = RuntimeProcess.FindPhp();
+                if (report != null)
+                    report("Checking PostgreSQL…", null);
+                var configuration = PrepareConfiguration(options, php, server, data, host, backups, token);
+                if (!options.SkipUpdate &&
+                    ReleaseUpdate.TryStart(data, options.Address == null ? null : options.Address.ToString(), options.Headless))
+                    return Updating;
+                return Run(php, configuration, server, client, spa, api, reverb, backups, report, token);
             }
+        }
+    }
+
+    private static RuntimeConfiguration PrepareConfiguration(LauncherOptions options, string php, string server,
+        string data, string host, BackupManager backups, CancellationToken token)
+    {
+        var legacy = LegacySettings.Read(php, server, data, token);
+        DatabaseTarget stored;
+        var hasStored = PostgresCredentials.TryRead(data, out stored);
+        var headless = options.Headless ? LegacySettings.ReadHeadless(php, server, token) : null;
+        var database = headless ?? (hasStored ? stored : legacy.Database);
+        if (database == null)
+            throw new DatabaseSetupRequiredException();
+
+        DatabaseProbe.Check(php, server, database, token);
+        var keys = ApplicationKeys.Load(data, legacy);
+        var sms = SmsSettings.Load(data, legacy);
+        backups.InitializeSettings(legacy);
+        if (!hasStored && headless == null)
+        {
+            PostgresCredentials.Save(data, database);
+            hasStored = true;
+        }
+        if (hasStored)
+            LegacySettings.ProtectLegacyFiles(data);
+        return new RuntimeConfiguration(database, keys, sms, host);
+    }
+
+    internal static DatabaseTarget ReadDatabaseSettings(string data)
+    {
+        DatabaseTarget database;
+        if (PostgresCredentials.TryRead(data, out database))
+            return database;
+        if (!LegacySettings.HasFiles(data))
+            return new DatabaseTarget();
+        using (Bundle.LockInstallation(data))
+        {
+            var server = Path.Combine(Bundle.Install(data), "server");
+            return LegacySettings.Read(RuntimeProcess.FindPhp(), server, data, CancellationToken.None).Database ?? new DatabaseTarget();
+        }
+    }
+
+    internal static void SaveDatabaseSettings(string data, DatabaseTarget database, CancellationToken token)
+    {
+        using (Bundle.LockInstallation(data))
+        {
+            var server = Path.Combine(Bundle.Install(data), "server");
+            Bundle.InitializeStorage(data);
+            DatabaseProbe.Check(RuntimeProcess.FindPhp(), server, database, token);
+            token.ThrowIfCancellationRequested();
+            PostgresCredentials.Save(data, database);
         }
     }
 
@@ -173,7 +227,7 @@ internal static class Launcher
         return addresses.FirstOrDefault() ?? IPAddress.Loopback;
     }
 
-    private static int Run(string php, string host, string server, string client,
+    private static int Run(string php, RuntimeConfiguration configuration, string server, string client,
         RequiredPort spa, RequiredPort api, RequiredPort reverb, BackupManager backups,
         Action<string, string> report, CancellationToken token)
     {
@@ -184,25 +238,21 @@ internal static class Launcher
             {
                 if (report != null)
                     report("Preparing Chase…", null);
-                RunSetup(job, php, server, "-r \"if (!extension_loaded('pdo_pgsql')) { fwrite(STDERR, 'Enable the PHP pdo_pgsql extension.' . PHP_EOL); exit(1); } require 'vendor/autoload.php';\"",
-                    "PHP requirements", token);
-                RunSetup(job, php, server, "artisan config:clear --no-interaction", "Laravel configuration", token);
-                var configuration = LauncherConfiguration.Read(job, php, server, token);
-                backups.InitializeSettings(configuration);
+                RunSetup(job, php, server, "artisan config:clear --no-interaction", "Laravel configuration", configuration, token);
                 if (report != null)
                     report("Checking the database schema…", null);
-                DatabaseUpgrade.Run(job, php, server, configuration.Database, backups, token);
+                DatabaseUpgrade.Run(job, php, server, configuration, backups, token);
 
                 Start(job, php, Path.Combine(server, "public"),
                     "-S 0.0.0.0:" + ApiPort + " ..\\vendor\\laravel\\framework\\src\\Illuminate\\Foundation\\resources\\server.php",
-                    api.Name, processes, token, api);
+                    api.Name, processes, token, configuration, api);
                 Start(job, php, server, "artisan reverb:start --host=0.0.0.0 --port=" + ReverbPort + " --no-interaction",
-                    reverb.Name, processes, token, reverb);
-                Start(job, php, client, "-S 0.0.0.0:" + SpaPort + " ..\\spa-router.php", spa.Name, processes, token, spa);
+                    reverb.Name, processes, token, configuration, reverb);
+                Start(job, php, client, "-S 0.0.0.0:" + SpaPort + " ..\\spa-router.php", spa.Name, processes, token, null, spa);
                 Start(job, php, server, "artisan queue:work --tries=1 --timeout=0 --no-interaction",
-                    "Laravel queue", processes, token);
+                    "Laravel queue", processes, token, configuration);
 
-                var url = "http://" + host + ":" + SpaPort;
+                var url = "http://" + configuration.Host + ":" + SpaPort;
                 Console.WriteLine("Chase is listening at " + url + ". Press Ctrl+C to stop.");
                 if (report != null)
                     report("Chase is running", url);
@@ -225,10 +275,10 @@ internal static class Launcher
     }
 
     private static void RunSetup(WindowsJob job, string php, string directory, string arguments, string name,
-        CancellationToken token)
+        RuntimeConfiguration configuration, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        using (var process = job.Start(RuntimeProcess.PhpCommand(php, directory, arguments)))
+        using (var process = job.Start(RuntimeProcess.PhpCommand(php, directory, arguments, configuration)))
         {
             RuntimeProcess.Wait(process, token);
             if (process.ExitCode != 0)
@@ -237,12 +287,12 @@ internal static class Launcher
     }
 
     private static void Start(WindowsJob job, string php, string directory, string arguments, string name,
-        Dictionary<string, Process> processes, CancellationToken token, RequiredPort port = null)
+        Dictionary<string, Process> processes, CancellationToken token, RuntimeConfiguration configuration, RequiredPort port = null)
     {
         token.ThrowIfCancellationRequested();
         if (port != null)
             port.Dispose();
-        processes.Add(name, job.Start(RuntimeProcess.PhpCommand(php, directory, arguments)));
+        processes.Add(name, job.Start(RuntimeProcess.PhpCommand(php, directory, arguments, configuration)));
         if (port == null)
             return;
 

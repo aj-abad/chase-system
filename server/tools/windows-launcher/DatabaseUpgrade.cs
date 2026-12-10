@@ -3,11 +3,12 @@ using System.Threading;
 
 internal static class DatabaseUpgrade
 {
-    public static void Run(WindowsJob job, string php, string server, DatabaseTarget database,
+    public static void Run(WindowsJob job, string php, string server, RuntimeConfiguration configuration,
         BackupManager backups, CancellationToken token)
     {
+        var database = configuration.Database;
         var command = RuntimeProcess.PhpCommand(php, server,
-            "artisan chase:upgrade-schema --launcher --no-interaction --no-ansi");
+            "artisan chase:upgrade-schema --launcher --no-interaction --no-ansi", configuration);
         command.RedirectStandardInput = true;
         command.RedirectStandardOutput = true;
         command.RedirectStandardError = true;

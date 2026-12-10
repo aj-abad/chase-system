@@ -59,7 +59,7 @@ try {
         'server/app', 'server/bootstrap', 'server/config', 'server/database/factories',
         'server/database/seeders', 'server/lang',
         'server/public', 'server/resources', 'server/routes', 'server/storage/fonts',
-        'server/storage/app/reports', 'server/.env.example', 'server/artisan',
+        'server/storage/app/reports', 'server/artisan',
         'server/composer.json', 'server/composer.lock'
     )
     $upgradeCommand = 'app/Console/Commands/UpgradeSchema.php'
@@ -68,7 +68,9 @@ try {
     [void][IO.Directory]::CreateDirectory($migrations)
     Get-ChildItem -LiteralPath (Join-Path $repo 'server/database/migrations') -Filter '*.php' -File |
         Copy-Item -Destination $migrations
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'launcher-config.php') -Destination $server
+    foreach ($helper in @('launcher-connection.php', 'launcher-probe.php')) {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot $helper) -Destination $server
+    }
     [IO.File]::WriteAllText((Join-Path $server 'bootstrap/.chase-package'), '')
     if ($ReleaseTag -and ($ReleaseTag -cnotmatch '^v\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$' -or
         $Repository -cnotmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')) {
@@ -76,17 +78,6 @@ try {
     }
     [IO.File]::WriteAllLines($releaseIdentity, [string[]] @($Repository, $ReleaseTag))
 
-    $packagedEnvironment = Join-Path $server '.env.example'
-    $settings = [IO.File]::ReadAllText($packagedEnvironment)
-    $settings = $settings -creplace '(?m)^APP_NAME=[^\r\n]*', 'APP_NAME="Chase RMS"'
-    $settings = $settings -creplace '(?m)^APP_ENV=[^\r\n]*', 'APP_ENV=production'
-    $settings = $settings -creplace '(?m)^APP_DEBUG=[^\r\n]*', 'APP_DEBUG=false'
-    $settings = $settings -creplace '(?m)^DB_CONNECTION=[^\r\n]*', 'DB_CONNECTION=pgsql'
-    $settings = $settings -creplace '(?m)^DB_PORT=[^\r\n]*', 'DB_PORT=5432'
-    $settings = $settings -creplace '(?m)^DB_DATABASE=[^\r\n]*', 'DB_DATABASE=rms'
-    $settings = $settings -creplace '(?m)^DB_USERNAME=[^\r\n]*', 'DB_USERNAME=chase'
-    $settings = $settings -creplace '(?m)^(APP_URL|SESSION_DOMAIN|REVERB_HOST|REVERB_PORT|REVERB_SERVER_PORT|REVERB_SCHEME)=[^\r\n]*\r?\n', ''
-    [IO.File]::WriteAllText($packagedEnvironment, $settings)
     foreach ($directory in @('storage/framework/cache/data', 'storage/framework/sessions', 'storage/framework/views', 'storage/logs')) {
         [void][IO.Directory]::CreateDirectory((Join-Path $server $directory))
     }
@@ -125,6 +116,7 @@ try {
         "/reference:$framework/System.IO.Compression.dll",
         "/reference:$framework/System.IO.Compression.FileSystem.dll",
         "/reference:$framework/System.Web.Extensions.dll",
+        "/reference:$framework/System.Security.dll",
         "/reference:$framework/System.Drawing.dll", "/reference:$framework/System.Windows.Forms.dll",
         "/resource:$archive,Chase.Payload.zip", "/resource:$releaseIdentity,Chase.Release", "/win32icon:$icon", "/out:$executable"
     ) + $sources)

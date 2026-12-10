@@ -2,7 +2,9 @@
 
 use App\Http\Middleware\EnsurePermission;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Contracts\Foundation\Application as ApplicationContract;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Bootstrap\LoadEnvironmentVariables;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
@@ -35,8 +37,14 @@ $app = Application::configure(basePath: dirname(__DIR__))
 
 if (is_file(__DIR__.'/.chase-package')) {
     $dataPath = dirname(__DIR__, 4);
-    $app->useEnvironmentPath($dataPath);
     $app->useStoragePath($dataPath.'/storage');
+    $app->instance(LoadEnvironmentVariables::class, new class extends LoadEnvironmentVariables
+    {
+        /** The Windows launcher supplies the runtime settings through the process environment. */
+        public function bootstrap(ApplicationContract $app): void
+        {
+        }
+    });
 }
 
 return $app;

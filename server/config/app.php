@@ -97,11 +97,12 @@ return [
 
     'cipher' => 'AES-256-CBC',
 
-    'key' => env('APP_KEY'),
+    'key' => getenv('CHASE_WINDOWS_RUNTIME') === '1' ? getenv('APP_KEY') : env('APP_KEY'),
 
     'previous_keys' => [
         ...array_filter(
-            explode(',', (string) env('APP_PREVIOUS_KEYS', ''))
+            explode(',', (string) (getenv('CHASE_WINDOWS_RUNTIME') === '1'
+                ? getenv('APP_PREVIOUS_KEYS') : env('APP_PREVIOUS_KEYS', '')))
         ),
     ],
 

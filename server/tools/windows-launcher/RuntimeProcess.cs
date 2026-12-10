@@ -3,9 +3,16 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Threading;
+using Microsoft.Win32.SafeHandles;
 
 internal static class RuntimeProcess
 {
+    internal static readonly string[] PostgresVariables =
+    {
+        "DB_CONNECTION", "DB_URL", "DB_HOST", "DB_PORT", "DB_DATABASE", "DB_USERNAME", "DB_PASSWORD",
+        "DB_CHARSET", "DB_SSLMODE", "DB_SSLROOTCERT", "DB_SSLCERT", "DB_SSLKEY"
+    };
+
     public static string FindPhp()
     {
         var php = FindExecutable("php.exe");
@@ -28,7 +35,7 @@ internal static class RuntimeProcess
         return null;
     }
 
-    public static ProcessStartInfo PhpCommand(string php, string directory, string arguments)
+    public static ProcessStartInfo PhpCommand(string php, string directory, string arguments, RuntimeConfiguration configuration = null)
     {
         var command = new ProcessStartInfo(php, arguments)
         {
@@ -38,17 +45,32 @@ internal static class RuntimeProcess
         foreach (var variable in new[] { "APP_ENV", "APP_CONFIG_CACHE", "APP_URL", "PHP_CLI_SERVER_WORKERS",
             "SANCTUM_STATEFUL_DOMAINS", "CORS_ALLOWED_ORIGINS", "SESSION_DOMAIN", "SESSION_SECURE_COOKIE",
             "REVERB_HOST", "REVERB_PORT", "REVERB_SCHEME", "REVERB_SERVER_HOST", "REVERB_SERVER_PORT",
-            "CHASE_GITHUB_TOKEN", "CHASE_UPDATE_CLEANUP" })
+            "APP_KEY", "APP_PREVIOUS_KEYS", "REVERB_APP_SECRET", "SMS_SOURCE_DB", "SMS_SOURCE_NAME",
+            "BACKUP_INTERVAL_SECONDS", "BACKUP_MAX_AUTO", "BACKUP_PG_DUMP_BIN",
+            "PGHOSTADDR", "PGSERVICE", "PGSERVICEFILE", "PGPASSWORD",
+            "CHASE_WINDOWS_RUNTIME", "CHASE_GITHUB_TOKEN", "CHASE_UPDATE_CLEANUP" })
             command.EnvironmentVariables.Remove(variable);
+        foreach (var variable in PostgresVariables)
+            command.EnvironmentVariables.Remove(variable);
+        if (configuration != null)
+            configuration.Apply(command.EnvironmentVariables);
         return command;
     }
 
     public static void Wait(Process process, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        while (!process.WaitForExit(100))
-            token.ThrowIfCancellationRequested();
+        using (var exited = new ProcessExitHandle(process))
+            WaitHandle.WaitAny(new[] { exited, token.WaitHandle });
         token.ThrowIfCancellationRequested();
+    }
+
+    private sealed class ProcessExitHandle : WaitHandle
+    {
+        public ProcessExitHandle(Process process)
+        {
+            SafeWaitHandle = new SafeWaitHandle(process.Handle, false);
+        }
     }
 
     public static ProcessResult Capture(WindowsJob job, ProcessStartInfo command, CancellationToken token)

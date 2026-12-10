@@ -17,6 +17,7 @@
     <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../windows-launcher/PostgresCredentials.cs" Link="PostgresCredentials.cs" />
     <EmbeddedResource Include="Schema.sql" LogicalName="Chase.Schema.sql" />
   </ItemGroup>
 </Project>

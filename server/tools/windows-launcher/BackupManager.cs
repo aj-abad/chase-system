@@ -35,7 +35,7 @@ internal sealed class BackupManager
         }
     }
 
-    public void InitializeSettings(LauncherConfiguration configuration)
+    public void InitializeSettings(LegacySettings configuration)
     {
         lock (gate)
         {

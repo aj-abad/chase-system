@@ -45,8 +45,6 @@ jobs:
           $env:DB_PORT = '55432'
           $env:DB_DATABASE = 'postgres'
           $env:DB_USERNAME = 'chase'
-          $env:CACHE_STORE = 'array'
-          $env:QUEUE_CONNECTION = 'sync'
           $launcher = $null
           try {
             $launcher = Start-Process -FilePath '.\dist\Chase.exe' -ArgumentList '--headless', '--no-update', '--lan-ip', '127.0.0.1' -WindowStyle Hidden -PassThru -RedirectStandardOutput 'dist/startup.out' -RedirectStandardError 'dist/startup.err'
@@ -57,6 +55,8 @@ jobs:
                 Invoke-WebRequest 'http://127.0.0.1:8000/up' -TimeoutSec 2 | Out-Null
                 Invoke-WebRequest 'http://127.0.0.1:3000/' -TimeoutSec 2 | Out-Null
                 [Net.Sockets.TcpClient]::new('127.0.0.1', 8090).Dispose()
+                if (Test-Path -LiteralPath 'dist/Chase-data/.env') { throw 'The Windows launcher created a plaintext environment file.' }
+                if (!(Test-Path -LiteralPath 'dist/Chase-data/app-keys.dpapi')) { throw 'The protected app keys are missing.' }
                 $archive = Get-ChildItem -LiteralPath 'dist/Chase backups' -Filter 'auto-*.dump' -File -ErrorAction SilentlyContinue |
                   Select-Object -First 1
                 if (!$archive) { throw 'Waiting for the native automatic backup.' }

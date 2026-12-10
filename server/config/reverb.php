@@ -74,7 +74,7 @@ return [
         'apps' => [
             [
                 'key' => env('REVERB_APP_KEY'),
-                'secret' => env('REVERB_APP_SECRET'),
+                'secret' => getenv('CHASE_WINDOWS_RUNTIME') === '1' ? getenv('REVERB_APP_SECRET') : env('REVERB_APP_SECRET'),
                 'app_id' => env('REVERB_APP_ID'),
                 'options' => [
                     'host' => env('REVERB_HOST'),

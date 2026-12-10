@@ -22,6 +22,7 @@ internal sealed class LauncherForm : Form
     private readonly Button start = LauncherControls.Button("Start");
     private readonly Button stop = LauncherControls.Button("Stop");
     private readonly Button databaseSettings = LauncherControls.Button("Database settings");
+    private readonly Button smsSettings = LauncherControls.Button("SMS source");
     private readonly Button backupNow = LauncherControls.Button("Back up now");
     private readonly Button delete = LauncherControls.Button("Delete selected");
 
@@ -55,14 +56,15 @@ internal sealed class LauncherForm : Form
             Margin = new Padding(0, 0, 0, 10) };
         root.Controls.Add(title, 0, 0);
         root.Controls.Add(LauncherControls.Flow(serviceStatus, serviceLink), 0, 1);
-        root.Controls.Add(LauncherControls.Flow(start, stop, databaseSettings), 0, 2);
+        root.Controls.Add(LauncherControls.Flow(start, stop, databaseSettings, smsSettings), 0, 2);
         root.Controls.Add(BackupPanel(), 0, 3);
         Controls.Add(root);
 
         serviceLink.LinkClicked += (sender, args) => Perform(() => Open(serviceUrl));
         start.Click += async (sender, args) => await StartServices();
         stop.Click += (sender, args) => StopServices();
-        databaseSettings.Click += (sender, args) => Perform(EditDatabaseSettings);
+        databaseSettings.Click += async (sender, args) => await EditDatabaseSettings();
+        smsSettings.Click += (sender, args) => Perform(EditSmsSource);
         backupNow.Click += (sender, args) =>
         {
             UpdateBackup("Backup queued…", true);
@@ -122,8 +124,10 @@ internal sealed class LauncherForm : Form
         if (run != null)
             return;
         run = new CancellationTokenSource();
+        databaseSettings.Text = "Database settings";
         UpdateService("Starting Chase…", null);
         var shouldClose = false;
+        var needsSetup = false;
         try
         {
             var token = run.Token;
@@ -138,6 +142,18 @@ internal sealed class LauncherForm : Form
         {
             UpdateService("Chase is stopped", null);
             ExitCode = 0;
+        }
+        catch (DatabaseSetupRequiredException)
+        {
+            UpdateService("Set up the PostgreSQL connection", null);
+            needsSetup = true;
+            ExitCode = 1;
+        }
+        catch (DatabaseConnectionException error)
+        {
+            UpdateService(error.Message, null);
+            databaseSettings.Text = "Change credentials";
+            ExitCode = 1;
         }
         catch (Exception error)
         {
@@ -155,6 +171,8 @@ internal sealed class LauncherForm : Form
             if (closing || shouldClose)
                 Close();
         }
+        if (needsSetup && !closing && !IsDisposed)
+            await EditDatabaseSettings();
     }
 
     private void StopServices()
@@ -190,6 +208,7 @@ internal sealed class LauncherForm : Form
         start.Enabled = run == null;
         stop.Enabled = run != null && !run.IsCancellationRequested;
         databaseSettings.Enabled = run == null;
+        smsSettings.Enabled = run == null;
         backupNow.Enabled = serviceUrl != null && !backupBusy;
         delete.Enabled = !backupBusy && archives.SelectedItems.Count == 1;
     }
@@ -245,12 +264,32 @@ internal sealed class LauncherForm : Form
         }
     }
 
-    private void EditDatabaseSettings()
+    private async Task EditDatabaseSettings()
     {
-        var file = Path.Combine(data, ".env");
-        if (!File.Exists(file))
-            throw new InvalidOperationException("Run Chase.exe --init to create its database configuration.");
-        Process.Start(new ProcessStartInfo("notepad.exe", RuntimeProcess.Quote(file)) { UseShellExecute = true }).Dispose();
+        var saved = false;
+        Perform(() =>
+        {
+            using (var dialog = new DatabaseSettingsForm(Launcher.ReadDatabaseSettings(data),
+                (target, token) => Launcher.SaveDatabaseSettings(data, target, token)))
+                saved = dialog.ShowDialog(this) == DialogResult.OK;
+        });
+        if (saved)
+            await StartServices();
+    }
+
+    private void EditSmsSource()
+    {
+        using (var dialog = new SmsSourceForm(SmsSettings.Load(data, null).Path))
+        {
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+                return;
+            using (Bundle.LockInstallation(data))
+            {
+                var settings = SmsSettings.Load(data, null);
+                settings.Path = dialog.SourcePath;
+                settings.Save(data);
+            }
+        }
     }
 
     private string ScheduleDescription()

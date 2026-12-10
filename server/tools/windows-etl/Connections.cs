@@ -134,33 +134,29 @@ internal sealed class TargetSettings
 
     public static TargetSettings Read(string directory)
     {
-        var file = Path.Combine(directory, ".env");
-        if (!File.Exists(file))
-            file = Path.Combine(directory, "app", "server", ".env");
-        if (!File.Exists(file))
-            throw new FileNotFoundException("Configure the PostgreSQL target in Chase-data/.env first.");
-        var settings = ReadEnvironmentFile(file);
-        string Get(string name, string fallback = "") => Environment.GetEnvironmentVariable(name)
-            ?? (settings.TryGetValue(name, out var value) ? value : fallback);
-        if (!Get("DB_CONNECTION", "pgsql").Equals("pgsql", StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("Select a PostgreSQL target in Chase-data/.env.");
+        if (!PostgresCredentials.TryRead(directory, out var database))
+            throw new InvalidOperationException("Save the PostgreSQL connection in Chase.exe under this Windows account before importing.");
+        database.Validate();
 
         var builder = new NpgsqlConnectionStringBuilder
         {
-            Host = Get("DB_HOST", "127.0.0.1"),
-            Port = ParsePort(Get("DB_PORT", "5432")),
-            Database = Get("DB_DATABASE", "rms"),
-            Username = Get("DB_USERNAME", "chase"),
-            Password = Get("DB_PASSWORD"),
+            Host = database.Host,
+            Port = int.Parse(database.Port, CultureInfo.InvariantCulture),
+            Database = database.Name,
+            Username = database.Username,
+            Password = database.Password,
             SearchPath = "public",
             ApplicationName = "Chase ETL",
             CommandTimeout = 0,
             Pooling = false,
-            SslMode = Ssl(Get("DB_SSLMODE", "prefer"))
+            SslMode = Enum.Parse<SslMode>(database.SslMode.Replace("-", ""), true)
         };
-        var url = Get("DB_URL");
-        if (url.Length != 0)
-            ApplyUrl(builder, url);
+        if (!string.IsNullOrEmpty(database.SslRootCert))
+            builder["Root Certificate"] = database.SslRootCert;
+        if (!string.IsNullOrEmpty(database.SslCert))
+            builder["SSL Certificate"] = database.SslCert;
+        if (!string.IsNullOrEmpty(database.SslKey))
+            builder["SSL Key"] = database.SslKey;
         return new TargetSettings(builder);
     }
 
@@ -170,49 +166,4 @@ internal sealed class TargetSettings
         return password.Length == 0 ? clean : clean.Replace(password, "[password]");
     }
 
-    private static int ParsePort(string value) =>
-        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var port) && port is > 0 and <= 65535
-            ? port
-            : throw new ArgumentException("The PostgreSQL port in Chase-data/.env is invalid.");
-
-    private static SslMode Ssl(string value) => Enum.TryParse<SslMode>(value.Replace("-", ""), true, out var mode)
-        ? mode : throw new ArgumentException("The PostgreSQL TLS mode in Chase-data/.env is invalid.");
-
-    private static void ApplyUrl(NpgsqlConnectionStringBuilder builder, string text)
-    {
-        if (!Uri.TryCreate(text, UriKind.Absolute, out var url) || url.Scheme is not ("postgres" or "postgresql" or "pgsql")
-            || url.Host.Length == 0 || url.AbsolutePath.Length <= 1)
-            throw new ArgumentException("DB_URL in Chase-data/.env needs a PostgreSQL server and database.");
-        builder.Host = url.Host;
-        builder.Port = url.Port < 0 ? 5432 : url.Port;
-        builder.Database = Uri.UnescapeDataString(url.AbsolutePath[1..]);
-        if (url.UserInfo.Length > 0)
-        {
-            var credentials = url.UserInfo.Split(':', 2);
-            builder.Username = Uri.UnescapeDataString(credentials[0]);
-            builder.Password = credentials.Length == 2 ? Uri.UnescapeDataString(credentials[1]) : "";
-        }
-        foreach (var option in url.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var pair = option.Split('=', 2);
-            if (pair.Length == 2 && pair[0].Equals("sslmode", StringComparison.OrdinalIgnoreCase))
-                builder.SslMode = Ssl(Uri.UnescapeDataString(pair[1]));
-        }
-    }
-
-    private static Dictionary<string, string> ReadEnvironmentFile(string file)
-    {
-        var values = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (Match match in Regex.Matches(File.ReadAllText(file),
-            """(?m)^\s*(?:export\s+)?([A-Z_]\w*)[ \t]*=[ \t]*(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|([^\r\n#]*))"""))
-        {
-            var value = match.Groups[2].Success ? Regex.Replace(match.Groups[2].Value, """\\(["\\$])""", "$1")
-                : match.Groups[3].Success ? match.Groups[3].Value : match.Groups[4].Value.Trim();
-            if (!match.Groups[3].Success)
-                value = Regex.Replace(value, @"\$\{([A-Z_]\w*)\}", variable =>
-                    values.TryGetValue(variable.Groups[1].Value, out var previous) ? previous : variable.Value);
-            values[match.Groups[1].Value] = value;
-        }
-        return values;
-    }
 }

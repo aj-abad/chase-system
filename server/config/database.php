@@ -2,6 +2,16 @@
 
 use Illuminate\Support\Str;
 
+$postgresSetting = static function (string $name, mixed $default = null): mixed {
+    if (getenv('CHASE_WINDOWS_RUNTIME') === '1') {
+        $value = getenv($name);
+
+        return $value === false ? $default : $value;
+    }
+
+    return env($name, $default);
+};
+
 return [
 
     /*
@@ -46,17 +56,20 @@ return [
         // Primary connection — new Postgres database
         'pgsql' => [
             'driver' => 'pgsql',
-            'url' => env('DB_URL'),
-            'host' => env('DB_HOST', '127.0.0.1'),
-            'port' => env('DB_PORT', '5432'),
-            'database' => env('DB_DATABASE', 'rms'),
-            'username' => env('DB_USERNAME', 'chase'),
-            'password' => env('DB_PASSWORD', 'chase'),
-            'charset' => env('DB_CHARSET', 'utf8'),
+            'url' => $postgresSetting('DB_URL'),
+            'host' => $postgresSetting('DB_HOST', '127.0.0.1'),
+            'port' => $postgresSetting('DB_PORT', '5432'),
+            'database' => $postgresSetting('DB_DATABASE', 'rms'),
+            'username' => $postgresSetting('DB_USERNAME', 'chase'),
+            'password' => $postgresSetting('DB_PASSWORD', 'chase'),
+            'charset' => $postgresSetting('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
-            'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'sslmode' => $postgresSetting('DB_SSLMODE', 'prefer'),
+            'sslrootcert' => $postgresSetting('DB_SSLROOTCERT'),
+            'sslcert' => $postgresSetting('DB_SSLCERT'),
+            'sslkey' => $postgresSetting('DB_SSLKEY'),
         ],
 
         // Legacy connection — read-only SQL Server (used by ETL commands)

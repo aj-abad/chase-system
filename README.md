@@ -6,19 +6,23 @@
 
 Run `pnpm run build:windows` from the repository root. The release build uses Node.js 24, the pnpm version in the root manifest, Composer 2, PHP 8.4 or 8.5, PowerShell 7, Git, the Windows .NET Framework compiler, and the .NET 10 SDK.
 
-The build writes `dist/Chase.exe` and `dist/ChaseETL.exe`. The launcher contains the static Nuxt app, Laravel, and its production Composer libraries. Install PHP with `pdo_pgsql` and the extensions required by Composer for the launcher. The importer contains the compiled .NET transformation workers and a PostgreSQL schema snapshot.
+The build writes `dist/Chase.exe` and `dist/ChaseETL.exe`. The launcher contains the static Nuxt app, Laravel, and its production Composer libraries. Install PHP with `pdo_pgsql` and the extensions required by Composer for the launcher. Enable `pdo_sqlite` if you use the SQLite SMS import. The importer contains the compiled .NET transformation workers and a PostgreSQL schema snapshot.
 
 ## Run on Windows
 
-1. Put `Chase.exe` in a writable folder and run `.\Chase.exe --init` in PowerShell to create `Chase-data/.env`.
-2. Configure the `DB_*` values for an existing PostgreSQL database. The defaults are `127.0.0.1:5432`, database `rms`, and user `chase`. The launcher's **Database settings** button opens this file when Chase is stopped.
-3. Open `Chase.exe`. The window starts the services and shows the LAN link. Use `--lan-ip 192.168.1.20` with the host's actual IPv4 address when it has several network adapters.
+1. Put `Chase.exe` in a writable folder and open it. On a new installation, enter the connection for an existing PostgreSQL database and choose **Test and save**. The launcher saves the validated connection in Windows Credential Manager.
+2. Use the LAN link in the launcher. To change an existing connection or choose an optional SQLite SMS source, stop Chase and open **Database settings** or **SMS source**. An empty SMS source path disables import and keeps existing messages available.
+3. Use `--lan-ip 192.168.1.20` with the host's actual IPv4 address when it has several network adapters.
 
 On startup, Chase checks TCP **3000** for the SPA, **8000** for the API, and **8090** for Reverb. The window lists unavailable ports. With `--headless`, Chase prints the diagnostic and exits with code **2**.
 
-The launcher updates the URLs, allowed SPA origins, and session and Reverb network settings in the managed block of Laravel's `.env`. It runs the API, SPA, Reverb, and queue worker together. Use **Stop** in the window or **Ctrl+C** in headless mode. The PHP HTTP servers serve a LAN installation over HTTP.
+The Windows build bundles its Laravel defaults. The launcher supplies network settings and app keys to PHP at startup and stores the keys with Windows DPAPI under the account running Chase. It runs the API, SPA, Reverb, and queue worker together over HTTP. Use **Stop** in the window or **Ctrl+C** in headless mode.
 
-Chase applies pending Laravel migrations before starting the HTTP servers. If the database already contains tables, the launcher first saves a PostgreSQL archive in **Chase backups**. A backup or migration failure stops startup. To move from the original launcher, replace `Chase.exe` in the existing installation once. The launcher imports the configuration and storage from `Chase-data/app/server` and extracts later packages under `Chase-data/versions`.
+`--init` unpacks the application for scripted setup. `--headless` normally uses the saved Windows credentials. For automation, it can use a `DB_URL` or the `DB_HOST`, `DB_DATABASE`, and `DB_USERNAME` process variables with optional port, password, and SSL settings. These connection overrides last for that run.
+
+Chase applies pending Laravel migrations before starting the HTTP servers. If the database already contains tables, the launcher first saves a PostgreSQL archive in **Chase backups**. A backup or migration failure stops startup.
+
+To upgrade an existing installation, replace its `Chase.exe` and `ChaseETL.exe`. The launcher imports the saved PostgreSQL connection, existing encryption keys, and any SMS source and backup settings from the legacy `.env`. After validating and saving the connection, it protects the old settings with DPAPI and removes the plaintext `.env`. The older `Chase-data/app/server` layout is also supported. A move to another PC or Windows account requires transferring and re-protecting any keys needed to read existing encrypted data.
 
 ## Manage backups in Windows
 
@@ -30,13 +34,13 @@ The launcher reads the previous backup interval, retention, and `pg_dump` path o
 
 Push a version tag such as `v0.1.0` to GitHub to build, verify, and publish both executables. Tags such as `v0.1.0-rc.1` publish as prereleases.
 
-Release builds check their GitHub repository for a newer stable release on startup, after the port checks. The launcher verifies the published SHA-256 digest, replaces the executable after it exits, and keeps the prior binary at `Chase-data/Chase.previous.exe`. Use `--no-update` to skip the release check for a startup. Set `CHASE_GITHUB_TOKEN` in the launcher’s environment with read access to releases for a private repository. Local builds can select a feed with `-Repository owner/repo -ReleaseTag v1.0.0` on `build.ps1`.
+Release builds check their GitHub repository for a newer stable release after the port and database checks. The launcher verifies the published SHA-256 digest, replaces the executable after it exits, and keeps the prior binary at `Chase-data/Chase.previous.exe`. Use `--no-update` to skip the release check for a startup. Set `CHASE_GITHUB_TOKEN` in the launcher’s environment with read access to releases for a private repository. Local builds can select a feed with `-Repository owner/repo -ReleaseTag v1.0.0` on `build.ps1`.
 
 ## Import the legacy database
 
 **Every run erases every table and all data in the target PostgreSQL public schema.** The importer recreates the Chase schema and imports the source records. Stop Chase and any other applications writing to the target database first.
 
-Install the x64 .NET 10 Desktop Runtime, Microsoft ODBC Driver 17 or 18 for SQL Server, and a local SQL Server instance that can restore the source backups. Put `ChaseETL.exe` beside the installation’s `Chase-data` folder. Select three full SQL Server `.bak` files for RMS, Payables (`acc`), and Credit Notes (`ar`), then confirm the PostgreSQL target read from `Chase-data/.env`.
+Install the x64 .NET 10 Desktop Runtime, Microsoft ODBC Driver 17 or 18 for SQL Server, and a local SQL Server instance that can restore the source backups. Put `ChaseETL.exe` beside the installation’s `Chase-data` folder and run it under the Windows account that saved the connection in `Chase.exe`. Select three full SQL Server `.bak` files for RMS, Payables (`acc`), and Credit Notes (`ar`), then confirm the PostgreSQL target.
 
 ChaseETL uses Windows authentication and defaults to `(localdb)\MSSQLLocalDB`. Enter a different local instance if the backups need a larger or newer SQL Server engine. The Windows login needs permission to restore databases and the SQL Server service needs read access to the selected files. ChaseETL restores the backups under temporary names, checks the RMS tables, and loads temporary accounting staging before resetting `public`. The PostgreSQL login needs permission to create schemas, recreate `public`, and set `session_replication_role` for bulk loading.
 

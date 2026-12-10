@@ -110,8 +110,16 @@ class SmsMessageController extends Controller
     public function ingest(SmsIngestionService $service): JsonResponse
     {
         $path = config('sms.source_db');
+        if (! is_string($path) || $path === '') {
+            return response()->json(['message' => 'Choose a SQLite file in the Chase launcher under SMS source.'], 422);
+        }
+
         if (! is_file($path)) {
-            return response()->json(['message' => "SMS source not found at {$path}. Generate it with `php artisan sms:mock-db`."], 422);
+            return response()->json(['message' => 'Chase could not find the configured SQLite SMS source.'], 422);
+        }
+
+        if (! extension_loaded('pdo_sqlite')) {
+            return response()->json(['message' => 'Enable the PHP pdo_sqlite extension to import SMS messages.'], 422);
         }
 
         $tally = $service->ingest(new SqliteSmsSource($path, config('sms.source_name')));

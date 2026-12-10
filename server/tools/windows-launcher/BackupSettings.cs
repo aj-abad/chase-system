@@ -20,7 +20,7 @@ internal sealed class BackupSettings
         PgDumpPath = "";
     }
 
-    public static BackupSettings FromLegacy(LauncherConfiguration configuration)
+    public static BackupSettings FromLegacy(LegacySettings configuration)
     {
         var path = configuration.LegacyPgDump ?? "";
         return new BackupSettings
