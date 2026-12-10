@@ -88,7 +88,7 @@ class EtlAll extends Command
 
     private function runParallel(array $fresh, int $concurrency): int
     {
-        $phases = $this->parallelPhases();
+        $phases = self::parallelPhases();
         $freshFlag = isset($fresh['--fresh']) ? ' --fresh' : '';
         $artisan = base_path('artisan');
         $phpBin = PHP_BINARY;
@@ -271,7 +271,7 @@ class EtlAll extends Command
      * Each phase is an array of groups. Groups within a phase can
      * run concurrently. Phases run sequentially.
      */
-    private function parallelPhases(): array
+    public static function parallelPhases(): array
     {
         return [
             // Phase 0: Users (needed by all others for resolveUserId)
@@ -354,22 +354,13 @@ class EtlAll extends Command
                     'etl:return-credit-notes',
                     'etl:stock-movements',
                     'etl:pickup-authorities',
-                    'etl:ar-ledgers',
-                    'etl:ar-payments',
                 ],
-            ],
-
-            // Phase 3.5: Cross-link pickup authorities ↔ credit memos, and build
-            // the cheque register from AR payments (needs ar-payments + the
-            // sales_invoice_id resolution done in Phase 3 above).
-            [
-                ['etl:link-pickup-authorities'],
-                ['etl:ar-cheques'],
             ],
 
             // Phase 4: Tables that depend on phase 3 data (sales_invoices, order_slips, etc.)
             [
                 [
+                    'etl:link-pickup-authorities',
                     'etl:scan-invoices',
                     'etl:scan-invoice-outstandings',
                     'etl:scan-invoice-pending-items',
@@ -380,9 +371,15 @@ class EtlAll extends Command
                 ],
             ],
 
-            // Phase 5: Tables that depend on phase 3+4 data
+            // Both AR jobs resolve invoice IDs after all invoice imports finish.
+            [
+                ['etl:ar-ledgers', 'etl:ar-payments'],
+            ],
+
+            // Cheques consume the invoice links produced by the AR payment job.
             [
                 [
+                    'etl:ar-cheques',
                     'etl:sales-invoice-extensions',
                     'etl:histories',
                 ],

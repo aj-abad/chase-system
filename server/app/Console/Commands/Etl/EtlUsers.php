@@ -146,6 +146,7 @@ class EtlUsers extends EtlCommand
             ]),
             'rate' => $row->RATE,
             'is_active' => true,
+            'must_change_password' => true,
             'created_at' => $this->legacyDateTime($row->CREATEDDATE, $row->CREATEDTIME),
             'updated_at' => $this->legacyDateTime($row->CREATEDDATE, $row->CREATEDTIME),
         ];
