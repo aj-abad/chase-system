@@ -33,7 +33,8 @@ class UpgradeSchema extends Command
             $repository = $migrator->getRepository();
             $applied = $repository->repositoryExists() ? $repository->getRan() : [];
             $files = $migrator->getMigrationFiles([...$migrator->paths(), database_path('migrations')]);
-            if ($files === [] || array_diff(array_keys($files), $applied) === []) {
+            $pending = array_diff(array_keys($files), $applied);
+            if ($pending === []) {
                 return self::SUCCESS;
             }
 
@@ -41,9 +42,14 @@ class UpgradeSchema extends Command
                 "SELECT EXISTS (SELECT 1 FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema'))"
             )->fetchColumn();
             if ($hasTables && ! $this->confirmedByLauncher()) {
-                $this->error('Start Chase.exe to upgrade an existing installation.');
+                $this->error('Start ChaseRMS.exe to upgrade an existing installation.');
 
                 return self::FAILURE;
+            }
+
+            if ($this->option('launcher')) {
+                fwrite(STDOUT, 'CHASE_MIGRATIONS_STARTING '.count($pending)."\n");
+                fflush(STDOUT);
             }
 
             return $this->call('migrate', ['--force' => true]);

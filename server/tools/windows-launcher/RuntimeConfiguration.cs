@@ -19,7 +19,7 @@ internal sealed class RuntimeConfiguration
     public void Apply(StringDictionary environment)
     {
         ApplyDatabase(environment, Database);
-        environment["APP_NAME"] = "Chase RMS";
+        environment["APP_NAME"] = Launcher.ProductName;
         environment["APP_ENV"] = "production";
         environment["APP_DEBUG"] = "false";
         environment["APP_LOCALE"] = "en";

@@ -16,7 +16,7 @@ internal sealed class BackupManager
 
     public BackupManager(string installation, string data)
     {
-        Archives = new BackupArchives(installation);
+        Archives = new BackupArchives(installation, data);
         settingsFile = Path.Combine(data, "backup-settings.json");
         settings = BackupSettings.Read(settingsFile);
     }
@@ -103,13 +103,15 @@ internal sealed class BackupSchedule : IDisposable
         {
             if (!manual)
             {
-                var latest = manager.Archives.Automatic(database).FirstOrDefault();
+                var latest = manager.Archives.LatestAutomaticOrUpgrade(database);
                 if (latest != null && latest.LastWriteTimeUtc.AddMinutes(settings.IntervalMinutes) > DateTime.UtcNow)
                     return;
             }
 
-            manager.ShowStatus(manual ? "Creating backup…" : "Creating automatic backup…", true);
-            var name = manager.Archives.Create(manual ? "manual" : "auto", database, settings, cancellation.Token);
+            var label = manual ? "Manual backup" : "Automatic backup";
+            manager.ShowStatus(label + " · Preparing archive…", true);
+            var name = manager.Archives.Create(manual ? "manual" : "auto", database, settings, cancellation.Token,
+                progress => manager.ShowStatus(label + " · " + progress, true));
             if (!manual)
             {
                 foreach (var archive in manager.Archives.Automatic(database).Skip(settings.Retention))

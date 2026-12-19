@@ -25,9 +25,9 @@ internal static class DatabaseProbe
         switch (result.ExitCode)
         {
             case 0: return;
-            case 2: throw new DatabaseConnectionException("Chase could not connect to the PostgreSQL database.");
+            case 2: throw new DatabaseConnectionException("Chase RMS could not connect to the PostgreSQL database.");
             case 3: throw new DatabaseConnectionException("PostgreSQL rejected the login.");
-            default: throw new InvalidOperationException("Chase could not test PostgreSQL. Check the PHP installation and its pdo_pgsql extension.");
+            default: throw new InvalidOperationException("Chase RMS could not test PostgreSQL. Check the PHP installation and its pdo_pgsql extension.");
         }
     }
 }
@@ -40,5 +40,5 @@ internal sealed class DatabaseConnectionException : InvalidOperationException
 internal sealed class DatabaseSetupRequiredException : InvalidOperationException
 {
     public DatabaseSetupRequiredException()
-        : base("Set up PostgreSQL in the Chase launcher. For a headless start, you can also provide an explicit DB_* connection.") { }
+        : base("Set up PostgreSQL in the Chase RMS launcher. For a headless start, you can also provide an explicit DB_* connection.") { }
 }

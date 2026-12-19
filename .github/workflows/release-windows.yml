@@ -1,4 +1,4 @@
-name: Release Chase for Windows
+name: Release Chase RMS for Windows
 
 on:
   push:
@@ -33,54 +33,104 @@ jobs:
         run: |
           pnpm run build:windows
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          .\dist\Chase.exe --init --lan-ip 127.0.0.1
+          $initialization = Start-Process -FilePath '.\dist\ChaseRMS.exe' -ArgumentList '--init', '--lan-ip', '127.0.0.1' -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput 'dist/init.out' -RedirectStandardError 'dist/init.err'
+          if ($initialization.ExitCode -ne 0) {
+            Get-Content -LiteralPath 'dist/init.out', 'dist/init.err'
+            exit $initialization.ExitCode
+          }
+          if ((Get-Item -LiteralPath 'dist/ChaseRMS.exe').VersionInfo.ProductName -ne 'Chase RMS') {
+            throw 'The executable is missing the Chase RMS product name.'
+          }
+          if (Test-Path -Path 'dist/Chase-data/versions/*/postgresql/bin/pg_dump.exe') {
+            throw 'The launcher executable contains pg_dump.exe. Ship it in ChaseETL.exe.'
+          }
+          $etlArchive = [IO.Compression.ZipFile]::OpenRead((Join-Path $PWD 'dist/ChaseETL.exe'))
+          try {
+            foreach ($entry in @('postgresql/bin/pg_dump.exe', 'postgresql/licenses/pg-dump-archiver-notice.txt')) {
+              if (!$etlArchive.GetEntry($entry)) { throw "ChaseETL.exe is missing $entry." }
+            }
+          } finally { $etlArchive.Dispose() }
+          $postgres = Join-Path $env:RUNNER_TEMP 'chase-postgres-16'
+          $serverArchive = "$postgres.zip"
+          Invoke-WebRequest 'https://get.enterprisedb.com/postgresql/postgresql-16.16-4-windows-x64-binaries.zip' -OutFile $serverArchive -TimeoutSec 180 -MaximumRetryCount 2
+          if ((Get-FileHash -LiteralPath $serverArchive -Algorithm SHA256).Hash -ne '0e826c1a89861d42ebd2cbbb39a98a6ee500e5a4777851b28649351813a9dd96') {
+            throw 'The PostgreSQL 16 test archive checksum did not match.'
+          }
+          [void][IO.Directory]::CreateDirectory($postgres)
+          tar.exe -xf $serverArchive -C $postgres pgsql/bin pgsql/lib pgsql/share
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $env:PATH = "$env:PGBIN;$env:PATH"
+          $initdb = Join-Path $postgres 'pgsql/bin/initdb.exe'
+          $pgCtl = Join-Path $postgres 'pgsql/bin/pg_ctl.exe'
+          $pgRestore = Join-Path $postgres 'pgsql/bin/pg_restore.exe'
+          $psql = Join-Path $postgres 'pgsql/bin/psql.exe'
+          $env:PATH = ($env:PATH -split ';' | Where-Object {
+            $directory = $_.Trim().Trim('"')
+            $directory -and !(Test-Path -LiteralPath (Join-Path $directory 'pg_dump.exe') -PathType Leaf)
+          }) -join ';'
+          if (Get-Command pg_dump.exe -ErrorAction SilentlyContinue) { throw 'The backup test requires pg_dump.exe to be absent from PATH.' }
           $cluster = Join-Path $env:RUNNER_TEMP 'chase-release-postgres'
-          initdb.exe -D $cluster -U chase --auth=trust --no-locale -E UTF8
+          & $initdb -D $cluster -U chase --auth=trust --no-locale -E UTF8
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          pg_ctl.exe -D $cluster -l (Join-Path $env:RUNNER_TEMP 'chase-release-pg.log') -w -t 20 -o '-h 127.0.0.1 -p 55432' start
+          & $pgCtl -D $cluster -l (Join-Path $env:RUNNER_TEMP 'chase-release-pg.log') -w -t 20 -o '-h 127.0.0.1 -p 55432' start
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:DB_HOST = '127.0.0.1'
           $env:DB_PORT = '55432'
           $env:DB_DATABASE = 'postgres'
           $env:DB_USERNAME = 'chase'
-          $launcher = $null
-          try {
-            $launcher = Start-Process -FilePath '.\dist\Chase.exe' -ArgumentList '--headless', '--no-update', '--lan-ip', '127.0.0.1' -WindowStyle Hidden -PassThru -RedirectStandardOutput 'dist/startup.out' -RedirectStandardError 'dist/startup.err'
+          function Start-ChaseRMS {
+            Start-Process -FilePath '.\dist\ChaseRMS.exe' -ArgumentList '--headless', '--no-update', '--lan-ip', '127.0.0.1' -WindowStyle Hidden -PassThru -RedirectStandardOutput 'dist/startup.out' -RedirectStandardError 'dist/startup.err'
+          }
+          function Wait-ChaseBackup($launcher, [string] $kind) {
             $deadline = [DateTime]::UtcNow.AddSeconds(60)
             while ($true) {
-              if ($launcher.HasExited) { throw "Chase exited with code $($launcher.ExitCode)." }
+              if ($launcher.HasExited) { throw "Chase RMS exited with code $($launcher.ExitCode)." }
               try {
                 Invoke-WebRequest 'http://127.0.0.1:8000/up' -TimeoutSec 2 | Out-Null
                 Invoke-WebRequest 'http://127.0.0.1:3000/' -TimeoutSec 2 | Out-Null
                 [Net.Sockets.TcpClient]::new('127.0.0.1', 8090).Dispose()
                 if (Test-Path -LiteralPath 'dist/Chase-data/.env') { throw 'The Windows launcher created a plaintext environment file.' }
                 if (!(Test-Path -LiteralPath 'dist/Chase-data/app-keys.dpapi')) { throw 'The protected app keys are missing.' }
-                $archive = Get-ChildItem -LiteralPath 'dist/Chase backups' -Filter 'auto-*.dump' -File -ErrorAction SilentlyContinue |
+                $archive = Get-ChildItem -LiteralPath 'dist/Chase backups' -Filter "$kind-*.dump" -File -ErrorAction SilentlyContinue |
                   Select-Object -First 1
-                if (!$archive) { throw 'Waiting for the native automatic backup.' }
-                pg_restore.exe --list $archive.FullName | Out-Null
-                if ($LASTEXITCODE -ne 0) { throw 'The automatic backup could not be read by pg_restore.' }
-                break
+                if (!$archive) { throw "Waiting for the $kind backup." }
+                & $pgRestore --list $archive.FullName | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "The $kind backup could not be read by pg_restore." }
+                return $archive
               } catch {
                 if ([DateTime]::UtcNow -ge $deadline) { throw }
                 Start-Sleep -Milliseconds 250
               }
             }
+          }
+          $launcher = $null
+          try {
+            & $psql -X -w -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 55432 -U chase -d postgres -c 'CREATE TABLE public.backup_fixture (id integer);'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create the pre-upgrade backup fixture.' }
+            $launcher = Start-ChaseRMS
+            $upgrade = Wait-ChaseBackup $launcher 'upgrade'
+            Start-Sleep -Seconds 2
+            if (Get-ChildItem -LiteralPath 'dist/Chase backups' -Filter 'auto-*' -File) {
+              throw 'An automatic backup started immediately after a successful pre-upgrade backup.'
+            }
+            $launcher.Kill()
+            $launcher.WaitForExit()
+            Get-Content -LiteralPath 'dist/startup.out', 'dist/startup.err'
+            $upgrade.LastWriteTimeUtc = [DateTime]::UtcNow.AddHours(-9)
+            $launcher = Start-ChaseRMS
+            $null = Wait-ChaseBackup $launcher 'auto'
           } finally {
             if ($launcher -and !$launcher.HasExited) {
               $launcher.Kill()
               $launcher.WaitForExit()
             }
-            pg_ctl.exe -D $cluster -w -t 20 -m fast stop
+            & $pgCtl -D $cluster -w -t 20 -m fast stop
             if ($launcher) { Get-Content -LiteralPath 'dist/startup.out', 'dist/startup.err' }
           }
       - uses: actions/upload-artifact@v7
         with:
           name: chase-windows
           path: |
-            dist/Chase.exe
+            dist/ChaseRMS.exe
             dist/ChaseETL.exe
           if-no-files-found: error
 
@@ -102,4 +152,6 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then
             release_options+=(--prerelease)
           fi
-          gh release create "$GITHUB_REF_NAME" ./Chase.exe ./ChaseETL.exe --repo "$GITHUB_REPOSITORY" "${release_options[@]}"
+          # Previously installed launchers look for the original asset name.
+          cp ./ChaseRMS.exe ./Chase.exe
+          gh release create "$GITHUB_REF_NAME" ./ChaseRMS.exe ./ChaseETL.exe ./Chase.exe --repo "$GITHUB_REPOSITORY" "${release_options[@]}"

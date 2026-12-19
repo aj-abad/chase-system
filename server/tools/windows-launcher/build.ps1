@@ -36,7 +36,7 @@ function Copy-TrackedFiles {
 }
 
 if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
-    throw 'The Windows .NET Framework compiler is required to build Chase.exe.'
+    throw 'The Windows .NET Framework compiler is required to build ChaseRMS.exe.'
 }
 
 & (Join-Path $PSScriptRoot '../windows-etl/update-schema.ps1')
@@ -108,11 +108,11 @@ try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'spa-router.php') -Destination $payload
 
     [IO.Compression.ZipFile]::CreateFromDirectory($payload, $archive)
-    $executable = Join-Path $stage 'Chase.exe'
+    $executable = Join-Path $stage 'ChaseRMS.exe'
     $icon = Join-Path $PSScriptRoot 'Chase.ico'
     $sources = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.cs' -File | ForEach-Object FullName)
     Invoke-BuildCommand $compiler (@(
-        '/nologo', '/target:exe', '/optimize+', '/platform:anycpu',
+        '/nologo', '/target:winexe', '/optimize+', '/platform:anycpu',
         "/reference:$framework/System.IO.Compression.dll",
         "/reference:$framework/System.IO.Compression.FileSystem.dll",
         "/reference:$framework/System.Web.Extensions.dll",
@@ -122,14 +122,11 @@ try {
     ) + $sources)
 
     $etlOutput = Join-Path $stage 'etl'
-    Invoke-BuildCommand 'dotnet' @(
-        'publish', (Join-Path $PSScriptRoot '../windows-etl/ChaseETL.csproj'),
-        '--configuration', 'Release', '--output', $etlOutput
-    )
+    & (Join-Path $PSScriptRoot '../windows-etl/build.ps1') -OutputDirectory $etlOutput
     $etlExe = Join-Path $etlOutput 'ChaseETL.exe'
     Move-Item -LiteralPath $etlExe -Destination (Join-Path $output 'ChaseETL.exe') -Force
-    Move-Item -LiteralPath $executable -Destination (Join-Path $output 'Chase.exe') -Force
-    Write-Host "Built $(Join-Path $output 'Chase.exe')"
+    Move-Item -LiteralPath $executable -Destination (Join-Path $output 'ChaseRMS.exe') -Force
+    Write-Host "Built $(Join-Path $output 'ChaseRMS.exe')"
     Write-Host "Built $(Join-Path $output 'ChaseETL.exe')"
 } finally {
     $resolvedStage = (Resolve-Path -LiteralPath $stage).Path

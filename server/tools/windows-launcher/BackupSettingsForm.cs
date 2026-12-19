@@ -63,7 +63,7 @@ internal sealed class BackupSettingsForm : Form
             }
         };
         layout.Controls.Add(browse, 2, 3);
-        var hint = new Label { Text = "Leave the path blank to find pg_dump.exe on PATH.", AutoSize = true };
+        var hint = new Label { Text = "Leave blank to use the backup tool from ChaseETL.exe or PATH.", AutoSize = true };
         layout.Controls.Add(hint, 0, 4);
         layout.SetColumnSpan(hint, 3);
 

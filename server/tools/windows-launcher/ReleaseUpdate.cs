@@ -11,7 +11,8 @@ using System.Web.Script.Serialization;
 
 internal static class ReleaseUpdate
 {
-    private const string AssetName = "Chase.exe";
+    private const string AssetName = Launcher.ExecutableName;
+    private const string LegacyAssetName = "Chase.exe";
     private const string CandidateName = "Chase.next";
     private const string WorkerName = "Chase-update.exe";
     private const string TokenVariable = "CHASE_GITHUB_TOKEN";
@@ -37,7 +38,7 @@ internal static class ReleaseUpdate
             if (asset == null)
                 return false;
 
-            Console.WriteLine("Preparing Chase " + release.tag_name + " from GitHub Releases.");
+            Console.WriteLine("Preparing Chase RMS " + release.tag_name + " from GitHub Releases.");
             stage = Path.Combine(data, StagePrefix + Guid.NewGuid().ToString("N").Substring(0, 12));
             Directory.CreateDirectory(stage);
             var candidate = Path.Combine(stage, CandidateName);
@@ -54,7 +55,7 @@ internal static class ReleaseUpdate
                     + process.StartTime.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture) + " "
                     + asset.digest + " " + Quote(Path.GetFileName(current)) + " " + Quote(lanAddress ?? "")
                     + (headless ? " --headless" : "");
-                using (Process.Start(new ProcessStartInfo(worker, arguments) { UseShellExecute = false }))
+                using (Process.Start(new ProcessStartInfo(worker, arguments) { UseShellExecute = false, CreateNoWindow = true }))
                 {
                 }
             }
@@ -64,7 +65,7 @@ internal static class ReleaseUpdate
         {
             if (stage != null)
                 CleanStage(data, Path.GetFileName(stage));
-            Console.Error.WriteLine("Chase update check failed. Starting the installed version. " + error.Message);
+            Console.Error.WriteLine("Chase RMS update check failed. Starting the installed version. " + error.Message);
             return false;
         }
     }
@@ -103,7 +104,7 @@ internal static class ReleaseUpdate
 
         var command = new ProcessStartInfo(install, "--no-update"
             + (args[5].Length == 0 ? "" : " --lan-ip " + Quote(args[5]))
-            + (args.Length == 7 ? " --headless" : "")) { UseShellExecute = false };
+            + (args.Length == 7 ? " --headless" : "")) { UseShellExecute = false, CreateNoWindow = true };
         command.EnvironmentVariables["CHASE_UPDATE_CLEANUP"] = stageName;
         using (Process.Start(command))
         {
@@ -185,9 +186,11 @@ internal static class ReleaseUpdate
             || available < current || (available == current && !installedTag.Contains("-")))
             return null;
 
-        var asset = (release.assets ?? new Asset[0]).SingleOrDefault(item => item.name == AssetName);
+        var assets = release.assets ?? new Asset[0];
+        var asset = assets.SingleOrDefault(item => item.name == AssetName)
+            ?? assets.SingleOrDefault(item => item.name == LegacyAssetName);
         if (asset == null || asset.id <= 0 || asset.size <= 0 || !HasDigest(asset.digest))
-            throw new InvalidDataException("The newer release is missing a Chase.exe asset with a SHA-256 digest.");
+            throw new InvalidDataException("The newer release is missing a Chase RMS executable with a SHA-256 digest.");
         return asset;
     }
 
@@ -197,7 +200,7 @@ internal static class ReleaseUpdate
         request.AllowAutoRedirect = false;
         request.Timeout = 5000;
         request.ReadWriteTimeout = 15000;
-        request.UserAgent = "Chase Windows Launcher";
+        request.UserAgent = "Chase RMS Windows Launcher";
         request.Accept = accept;
         if (api)
         {

@@ -6,13 +6,42 @@ using System.Security.Cryptography;
 
 internal static class Bundle
 {
-    public static string Install(string dataDirectory, string bucket = "versions")
+    private const string PgDumpEntry = "postgresql/bin/pg_dump.exe";
+
+    public static string Install(string dataDirectory)
     {
         using (var payload = Assembly.GetExecutingAssembly().GetManifestResourceStream("Chase.Payload.zip"))
+            return Install(payload, Path.Combine(dataDirectory, "versions"));
+    }
+
+    public static string InstallPgDump(string dataDirectory)
+    {
+        var companion = Path.Combine(Path.GetDirectoryName(dataDirectory), "ChaseETL.exe");
+        FileStream payload;
+        try { payload = File.OpenRead(companion); }
+        catch (FileNotFoundException) { return null; }
+
+        using (payload)
+        {
+            try
+            {
+                using (var zip = new ZipArchive(payload, ZipArchiveMode.Read, true))
+                    if (zip.GetEntry(PgDumpEntry) == null)
+                        return null;
+            }
+            catch (InvalidDataException) { return null; } // Older ETL executables have no PostgreSQL archive.
+
+            var directory = Install(payload, Path.Combine(dataDirectory, "backup-tools"));
+            return Path.Combine(directory, PgDumpEntry.Replace('/', Path.DirectorySeparatorChar));
+        }
+    }
+
+    private static string Install(Stream payload, string packages)
+    {
         using (var sha = SHA256.Create())
         {
+            payload.Position = 0;
             var hash = BitConverter.ToString(sha.ComputeHash(payload)).Replace("-", "").ToLowerInvariant();
-            var packages = Path.Combine(dataDirectory, bucket);
             var destination = Path.Combine(packages, hash.Substring(0, 20));
             var versionFile = Path.Combine(destination, "bundle.sha256");
             if (Directory.Exists(destination))
@@ -27,7 +56,7 @@ internal static class Bundle
             try
             {
                 payload.Position = 0;
-                using (var zip = new ZipArchive(payload, ZipArchiveMode.Read))
+                using (var zip = new ZipArchive(payload, ZipArchiveMode.Read, true))
                     zip.ExtractToDirectory(temporary);
                 File.WriteAllText(Path.Combine(temporary, "bundle.sha256"), hash);
                 Directory.Move(temporary, destination);
@@ -51,7 +80,7 @@ internal static class Bundle
         }
         catch (IOException error)
         {
-            throw new IOException("Chase or the ETL tool is using this installation. Close it and retry.", error);
+            throw new IOException("Chase RMS or the ETL tool is using this installation. Close it and retry.", error);
         }
     }
 

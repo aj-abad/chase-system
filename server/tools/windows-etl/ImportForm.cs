@@ -31,7 +31,7 @@ internal sealed class ImportForm : Form
 
     public ImportForm()
     {
-        Text = "Chase ETL";
+        Text = "Chase RMS ETL";
         Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Font = SystemFonts.MessageBoxFont;
         AutoScaleMode = AutoScaleMode.Dpi;

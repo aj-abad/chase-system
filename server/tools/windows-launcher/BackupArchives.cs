@@ -10,12 +10,14 @@ using System.Threading;
 internal sealed class BackupArchives
 {
     private static readonly byte[] ArchiveMagic = Encoding.ASCII.GetBytes("PGDMP");
+    private readonly string dataDirectory;
 
     public readonly string Folder;
 
-    public BackupArchives(string installation)
+    public BackupArchives(string installation, string dataDirectory)
     {
         Folder = Path.Combine(installation, "Chase backups");
+        this.dataDirectory = dataDirectory;
     }
 
     public FileInfo[] List()
@@ -44,13 +46,22 @@ internal sealed class BackupArchives
         return List().Where(file => file.Name.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
     }
 
-    public string Create(string kind, DatabaseTarget database, BackupSettings settings, CancellationToken token)
+    public FileInfo LatestAutomaticOrUpgrade(DatabaseTarget database)
+    {
+        var automatic = Prefix("auto", database);
+        var upgrade = Prefix("upgrade", database);
+        return List().FirstOrDefault(file => file.Name.StartsWith(automatic, StringComparison.Ordinal) ||
+            file.Name.StartsWith(upgrade, StringComparison.Ordinal));
+    }
+
+    public string Create(string kind, DatabaseTarget database, BackupSettings settings, CancellationToken token,
+        Action<string> reportProgress = null)
     {
         var binary = string.IsNullOrWhiteSpace(settings.PgDumpPath)
-            ? RuntimeProcess.FindExecutable("pg_dump.exe")
+            ? Bundle.InstallPgDump(dataDirectory) ?? RuntimeProcess.FindExecutable("pg_dump.exe")
             : Path.GetFullPath(settings.PgDumpPath);
-        if (binary == null || !File.Exists(binary))
-            throw new InvalidOperationException("Choose pg_dump.exe in Backup settings or add it to PATH.");
+        if (!File.Exists(binary))
+            throw new InvalidOperationException("Put the current ChaseETL.exe beside ChaseRMS.exe or select pg_dump.exe in Backup settings.");
 
         Directory.CreateDirectory(Folder);
         var date = DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmssfff'Z'", CultureInfo.InvariantCulture);
@@ -59,10 +70,12 @@ internal sealed class BackupArchives
         var partial = archive + ".partial";
         try
         {
-            var command = DumpCommand(binary, partial, database);
+            var command = DumpCommand(binary, partial, database, kind == "upgrade");
+            var elapsed = Stopwatch.StartNew();
+            Action update = reportProgress == null ? (Action)null : () => reportProgress(Progress(partial, elapsed.Elapsed));
             ProcessResult result;
             using (var job = new WindowsJob())
-                result = RuntimeProcess.Capture(job, command, token);
+                result = RuntimeProcess.Capture(job, command, token, update);
             if (result.ExitCode != 0)
                 throw new InvalidOperationException("pg_dump failed. " + database.Redact(result.Error.Trim()));
             if (!HasArchiveHeader(partial))
@@ -78,6 +91,15 @@ internal sealed class BackupArchives
         }
     }
 
+    private static string Progress(string partial, TimeSpan elapsed)
+    {
+        var file = new FileInfo(partial);
+        var time = TimeSpan.FromSeconds((long)elapsed.TotalSeconds).ToString("c", CultureInfo.InvariantCulture);
+        var written = file.Exists ? file.Length : 0;
+        return (written > 0 ? string.Format("{0:N1} MiB written", written / 1048576.0) : "Preparing archive")
+            + " · " + time + " elapsed";
+    }
+
     private static string Prefix(string kind, DatabaseTarget database)
     {
         var target = string.Join("\0", database.Host.ToLowerInvariant(), database.Port, database.Name);
@@ -88,12 +110,12 @@ internal sealed class BackupArchives
         }
     }
 
-    private static ProcessStartInfo DumpCommand(string binary, string file, DatabaseTarget database)
+    private static ProcessStartInfo DumpCommand(string binary, string file, DatabaseTarget database, bool preUpgrade)
     {
         // Force a literal database name even when it contains characters used in libpq connection strings.
         var literal = "dbname='" + database.Name.Replace("\\", "\\\\").Replace("'", "\\'") + "'";
         var command = new ProcessStartInfo(binary,
-            "--no-password --format=custom --file " + RuntimeProcess.Quote(file)
+            "--no-password --format=custom" + (preUpgrade ? " --compress=1" : "") + " --file " + RuntimeProcess.Quote(file)
             + " --dbname " + RuntimeProcess.Quote(literal)) { UseShellExecute = false };
         var environment = command.EnvironmentVariables;
         foreach (var key in new[] { "PGHOSTADDR", "PGSERVICE", "PGSERVICEFILE", "PGDATABASE" })

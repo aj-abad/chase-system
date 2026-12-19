@@ -7,7 +7,7 @@
     "dev:server": "composer --working-dir=server win:dev",
     "build": "pnpm run build:windows",
     "build:client": "pnpm --dir client build",
-    "build:etl": "dotnet publish server/tools/windows-etl/ChaseETL.csproj --configuration Release --output dist",
+    "build:etl": "pwsh -NoProfile -File server/tools/windows-etl/build.ps1",
     "build:windows": "pwsh -NoProfile -File server/tools/windows-launcher/build.ps1"
   }
 }

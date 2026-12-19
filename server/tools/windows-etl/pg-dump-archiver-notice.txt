@@ -1,0 +1,8 @@
+PostgreSQL pg_dump archiver (src/bin/pg_dump/pg_backup.h)
+
+Copyright (c) 2000, Philip Warner
+    Rights are granted to use this software in any way so long
+    as this notice is not removed.
+
+    The author is not responsible for loss or damages that may
+    result from its use.

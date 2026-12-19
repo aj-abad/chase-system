@@ -128,14 +128,14 @@ internal sealed class TargetSettings
         }
         catch (IOException error)
         {
-            throw new IOException("Close Chase and any other importer using this installation before starting.", error);
+            throw new IOException("Close Chase RMS and any other importer using this installation before starting.", error);
         }
     }
 
     public static TargetSettings Read(string directory)
     {
         if (!PostgresCredentials.TryRead(directory, out var database))
-            throw new InvalidOperationException("Save the PostgreSQL connection in Chase.exe under this Windows account before importing.");
+            throw new InvalidOperationException("Save the PostgreSQL connection in ChaseRMS.exe under this Windows account before importing.");
         database.Validate();
 
         var builder = new NpgsqlConnectionStringBuilder

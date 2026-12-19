@@ -12,7 +12,7 @@ internal sealed class LauncherForm : Form
     private readonly LauncherOptions options;
     private readonly string data;
     private readonly BackupManager backups;
-    private readonly Label serviceStatus = new Label { AutoSize = true, Text = "Starting Chase…" };
+    private readonly Label serviceStatus = new Label { AutoSize = true, Text = "Starting " + Launcher.ProductName + "…" };
     private readonly Label backupStatus = new Label { AutoSize = true };
     private readonly LinkLabel serviceLink = new LinkLabel { AutoSize = true, Visible = false };
     private readonly ListView archives = new ListView
@@ -39,7 +39,7 @@ internal sealed class LauncherForm : Form
         this.data = data;
         this.backups = backups;
 
-        Text = "Chase";
+        Text = Launcher.ProductName;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -52,7 +52,7 @@ internal sealed class LauncherForm : Form
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        var title = new Label { Text = "Chase", AutoSize = true, Font = new Font(Font.FontFamily, 17f),
+        var title = new Label { Text = Launcher.ProductName, AutoSize = true, Font = new Font(Font.FontFamily, 17f),
             Margin = new Padding(0, 0, 0, 10) };
         root.Controls.Add(title, 0, 0);
         root.Controls.Add(LauncherControls.Flow(serviceStatus, serviceLink), 0, 1);
@@ -125,7 +125,7 @@ internal sealed class LauncherForm : Form
             return;
         run = new CancellationTokenSource();
         databaseSettings.Text = "Database settings";
-        UpdateService("Starting Chase…", null);
+        UpdateService("Starting " + Launcher.ProductName + "…", null);
         var shouldClose = false;
         var needsSetup = false;
         try
@@ -136,11 +136,11 @@ internal sealed class LauncherForm : Form
             shouldClose = result == Launcher.Updating;
             ExitCode = shouldClose ? 0 : result;
             if (!shouldClose && result == 0)
-                UpdateService("Chase is stopped", null);
+                UpdateService(Launcher.ProductName + " is stopped", null);
         }
         catch (OperationCanceledException)
         {
-            UpdateService("Chase is stopped", null);
+            UpdateService(Launcher.ProductName + " is stopped", null);
             ExitCode = 0;
         }
         catch (DatabaseSetupRequiredException)
@@ -157,8 +157,8 @@ internal sealed class LauncherForm : Form
         }
         catch (Exception error)
         {
-            UpdateService("Chase could not start", null);
-            MessageBox.Show(this, error.Message, "Chase", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            UpdateService(Launcher.ProductName + " could not start", null);
+            MessageBox.Show(this, error.Message, Launcher.ProductName, MessageBoxButtons.OK, MessageBoxIcon.Error);
             ExitCode = 1;
         }
         finally
@@ -178,7 +178,7 @@ internal sealed class LauncherForm : Form
     private void StopServices()
     {
         run.Cancel();
-        UpdateService("Stopping Chase…", null);
+        UpdateService("Stopping " + Launcher.ProductName + "…", null);
     }
 
     private void UpdateService(string status, string url)
@@ -296,7 +296,7 @@ internal sealed class LauncherForm : Form
     {
         var settings = backups.Settings;
         return settings.Enabled
-            ? string.Format("Automatic backup every {0:N0} minutes while Chase runs · Keep {1:N0} automatic copies",
+            ? string.Format("Automatic backup every {0:N0} minutes while Chase RMS runs · Keep {1:N0} automatic copies",
                 settings.IntervalMinutes, settings.Retention)
             : "Automatic backups are off";
     }
@@ -306,7 +306,7 @@ internal sealed class LauncherForm : Form
         try { action(); }
         catch (Exception error)
         {
-            MessageBox.Show(this, error.Message, "Chase", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, error.Message, Launcher.ProductName, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 

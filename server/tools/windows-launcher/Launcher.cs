@@ -13,6 +13,8 @@ using System.Windows.Forms;
 
 internal static class Launcher
 {
+    internal const string ProductName = "Chase RMS";
+    internal const string ExecutableName = "ChaseRMS.exe";
     internal const int SpaPort = 3000;
     internal const int ApiPort = 8000;
     internal const int ReverbPort = 8090;
@@ -21,7 +23,14 @@ internal static class Launcher
     [STAThread]
     private static int Main(string[] args)
     {
-        var interactive = false;
+        var commandLine = args.Any(arg => arg == "--headless" || arg == "--init" || arg == "--help");
+        var interactive = !commandLine && (args.Length == 0 || args[0] != "--apply-update");
+        var consoleAttached = commandLine && (GetConsoleWindow() != IntPtr.Zero || AttachConsole(uint.MaxValue));
+        if (!commandLine)
+        {
+            Console.SetOut(TextWriter.Null);
+            Console.SetError(TextWriter.Null);
+        }
         // The Framework compiler targets legacy path handling by default.
         AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling", false);
         AppContext.SetSwitch("Switch.System.IO.BlockLongPaths", false);
@@ -36,7 +45,7 @@ internal static class Launcher
                 switch (args[index])
                 {
                     case "--help":
-                        Console.WriteLine("Chase.exe [--init] [--headless] [--no-update] [--lan-ip <IPv4 address>]");
+                        Console.WriteLine(ExecutableName + " [--init] [--headless] [--no-update] [--lan-ip <IPv4 address>]");
                         Console.WriteLine("  --init    Unpack the app without starting it.");
                         Console.WriteLine("  --headless    Start the services and backups in the console.");
                         Console.WriteLine("  --no-update    Start the installed release without checking GitHub.");
@@ -56,7 +65,7 @@ internal static class Launcher
                             throw new ArgumentException("--lan-ip requires a specific IPv4 address.");
                         break;
                     default:
-                        throw new ArgumentException("Unknown option: " + args[index] + ". Run Chase.exe --help.");
+                        throw new ArgumentException("Unknown option: " + args[index] + ". Run " + ExecutableName + " --help.");
                 }
             }
 
@@ -71,7 +80,8 @@ internal static class Launcher
                         eventArgs.Cancel = true;
                         cancellation.Cancel();
                     };
-                    Console.CancelKeyPress += cancel;
+                    if (consoleAttached)
+                        Console.CancelKeyPress += cancel;
                     try
                     {
                         var backups = options.Initialize ? null : new BackupManager(installation, data);
@@ -84,13 +94,12 @@ internal static class Launcher
                     }
                     finally
                     {
-                        Console.CancelKeyPress -= cancel;
+                        if (consoleAttached)
+                            Console.CancelKeyPress -= cancel;
                     }
                 }
             }
 
-            interactive = true;
-            HideStandaloneConsole();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             using (var window = new LauncherForm(options, data, new BackupManager(installation, data)))
@@ -101,9 +110,9 @@ internal static class Launcher
         }
         catch (Exception error)
         {
-            Console.Error.WriteLine("Chase: " + error.Message);
+            Console.Error.WriteLine(ProductName + ": " + error.Message);
             if (interactive)
-                MessageBox.Show(error.Message, "Chase", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(error.Message, ProductName, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
     }
@@ -112,7 +121,7 @@ internal static class Launcher
         Action<string, string> report, CancellationToken token)
     {
         using (var spa = new RequiredPort(SpaPort, "Nuxt app"))
-        using (var api = new RequiredPort(ApiPort, "Chase API"))
+        using (var api = new RequiredPort(ApiPort, "Chase RMS API"))
         using (var reverb = new RequiredPort(ReverbPort, "Reverb"))
         {
             if (!options.Initialize)
@@ -121,7 +130,7 @@ internal static class Launcher
                 if (unavailable.Length != 0)
                 {
                     var details = unavailable.Select(port => port.Number + " (" + port.Name + ") · " + port.Error);
-                    var error = "Chase could not start. Unavailable TCP ports." + Environment.NewLine +
+                    var error = ProductName + " could not start. Unavailable TCP ports." + Environment.NewLine +
                         string.Join(Environment.NewLine, details);
                     if (report != null)
                         report(error, null);
@@ -134,6 +143,8 @@ internal static class Launcher
             {
                 token.ThrowIfCancellationRequested();
                 ReleaseUpdate.CleanCompletedUpdate(data);
+                if (report != null)
+                    report("Preparing the application…", null);
                 var install = Bundle.Install(data);
                 var server = Path.Combine(install, "server");
                 var client = Path.Combine(install, "client");
@@ -141,7 +152,7 @@ internal static class Launcher
                 Bundle.InitializeStorage(data);
                 if (options.Initialize)
                 {
-                    Console.WriteLine("Chase data folder: " + data);
+                    Console.WriteLine(ProductName + " data folder: " + data);
                     return 0;
                 }
 
@@ -237,11 +248,13 @@ internal static class Launcher
             using (var job = new WindowsJob())
             {
                 if (report != null)
-                    report("Preparing Chase…", null);
+                    report("Loading application configuration…", null);
                 RunSetup(job, php, server, "artisan config:clear --no-interaction", "Laravel configuration", configuration, token);
                 if (report != null)
                     report("Checking the database schema…", null);
-                DatabaseUpgrade.Run(job, php, server, configuration, backups, token);
+                DatabaseUpgrade.Run(job, php, server, configuration, backups, report, token);
+                if (report != null)
+                    report("Starting services…", null);
 
                 Start(job, php, Path.Combine(server, "public"),
                     "-S 0.0.0.0:" + ApiPort + " ..\\vendor\\laravel\\framework\\src\\Illuminate\\Foundation\\resources\\server.php",
@@ -253,9 +266,9 @@ internal static class Launcher
                     "Laravel queue", processes, token, configuration);
 
                 var url = "http://" + configuration.Host + ":" + SpaPort;
-                Console.WriteLine("Chase is listening at " + url + ". Press Ctrl+C to stop.");
+                Console.WriteLine(ProductName + " is listening at " + url + ". Press Ctrl+C to stop.");
                 if (report != null)
-                    report("Chase is running", url);
+                    report(ProductName + " is running", url);
                 using (var schedule = new BackupSchedule(backups, configuration.Database, token))
                 {
                     do
@@ -278,11 +291,17 @@ internal static class Launcher
         RuntimeConfiguration configuration, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        using (var process = job.Start(RuntimeProcess.PhpCommand(php, directory, arguments, configuration)))
+        var result = RuntimeProcess.Capture(job, RuntimeProcess.PhpCommand(php, directory, arguments, configuration), token);
+        var output = configuration.Database.Redact(result.Output.Trim());
+        var error = configuration.Database.Redact(result.Error.Trim());
+        if (output.Length != 0)
+            Console.WriteLine(output);
+        if (error.Length != 0)
+            Console.Error.WriteLine(error);
+        if (result.ExitCode != 0)
         {
-            RuntimeProcess.Wait(process, token);
-            if (process.ExitCode != 0)
-                throw new InvalidOperationException(name + " failed (exit " + process.ExitCode + ").");
+            var details = error.Length != 0 ? error : output;
+            throw new InvalidOperationException(name + " failed (exit " + result.ExitCode + "). " + details);
         }
     }
 
@@ -292,7 +311,7 @@ internal static class Launcher
         token.ThrowIfCancellationRequested();
         if (port != null)
             port.Dispose();
-        processes.Add(name, job.Start(RuntimeProcess.PhpCommand(php, directory, arguments, configuration)));
+        processes.Add(name, RuntimeProcess.StartWithOutput(job, RuntimeProcess.PhpCommand(php, directory, arguments, configuration)));
         if (port == null)
             return;
 
@@ -331,21 +350,11 @@ internal static class Launcher
         }
     }
 
-    private static void HideStandaloneConsole()
-    {
-        var console = GetConsoleWindow();
-        if (console != IntPtr.Zero && GetConsoleProcessList(new uint[1], 1) == 1)
-            ShowWindow(console, 0);
-    }
-
     [DllImport("kernel32.dll")]
     private static extern IntPtr GetConsoleWindow();
 
-    [DllImport("kernel32.dll")]
-    private static extern uint GetConsoleProcessList([Out] uint[] processes, uint count);
-
-    [DllImport("user32.dll")]
-    private static extern bool ShowWindow(IntPtr window, int command);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool AttachConsole(uint processId);
 
     private sealed class RequiredPort : IDisposable
     {

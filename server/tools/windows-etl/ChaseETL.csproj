@@ -10,6 +10,8 @@
     <SelfContained>false</SelfContained>
     <DebugType>embedded</DebugType>
     <ApplicationIcon>../windows-launcher/Chase.ico</ApplicationIcon>
+    <Product>Chase RMS</Product>
+    <AssemblyTitle>Chase RMS ETL</AssemblyTitle>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Npgsql" Version="10.0.3" />

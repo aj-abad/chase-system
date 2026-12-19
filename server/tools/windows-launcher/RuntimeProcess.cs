@@ -40,7 +40,8 @@ internal static class RuntimeProcess
         var command = new ProcessStartInfo(php, arguments)
         {
             WorkingDirectory = directory,
-            UseShellExecute = false
+            UseShellExecute = false,
+            CreateNoWindow = true
         };
         foreach (var variable in new[] { "APP_ENV", "APP_CONFIG_CACHE", "APP_URL", "PHP_CLI_SERVER_WORKERS",
             "SANCTUM_STATEFUL_DOMAINS", "CORS_ALLOWED_ORIGINS", "SESSION_DOMAIN", "SESSION_SECURE_COOKIE",
@@ -57,11 +58,19 @@ internal static class RuntimeProcess
         return command;
     }
 
-    public static void Wait(Process process, CancellationToken token)
+    public static void Wait(Process process, CancellationToken token, Action reportProgress = null)
     {
         token.ThrowIfCancellationRequested();
         using (var exited = new ProcessExitHandle(process))
-            WaitHandle.WaitAny(new[] { exited, token.WaitHandle });
+        {
+            var handles = new[] { exited, token.WaitHandle };
+            var interval = reportProgress == null ? Timeout.Infinite : 1000;
+            while (WaitHandle.WaitAny(handles, interval) == WaitHandle.WaitTimeout)
+            {
+                token.ThrowIfCancellationRequested();
+                reportProgress();
+            }
+        }
         token.ThrowIfCancellationRequested();
     }
 
@@ -73,7 +82,8 @@ internal static class RuntimeProcess
         }
     }
 
-    public static ProcessResult Capture(WindowsJob job, ProcessStartInfo command, CancellationToken token)
+    public static ProcessResult Capture(WindowsJob job, ProcessStartInfo command, CancellationToken token,
+        Action reportProgress = null)
     {
         token.ThrowIfCancellationRequested();
         command.RedirectStandardOutput = true;
@@ -83,8 +93,29 @@ internal static class RuntimeProcess
         {
             var output = process.StandardOutput.ReadToEndAsync();
             var error = process.StandardError.ReadToEndAsync();
-            Wait(process, token);
+            Wait(process, token, reportProgress);
             return new ProcessResult(process.ExitCode, output.GetAwaiter().GetResult(), error.GetAwaiter().GetResult());
+        }
+    }
+
+    public static Process StartWithOutput(WindowsJob job, ProcessStartInfo command)
+    {
+        command.RedirectStandardOutput = true;
+        command.RedirectStandardError = true;
+        command.CreateNoWindow = true;
+        var process = job.Start(command);
+        try
+        {
+            process.OutputDataReceived += (sender, args) => { if (args.Data != null) Console.WriteLine(args.Data); };
+            process.ErrorDataReceived += (sender, args) => { if (args.Data != null) Console.Error.WriteLine(args.Data); };
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+            return process;
+        }
+        catch
+        {
+            process.Dispose();
+            throw;
         }
     }
 
