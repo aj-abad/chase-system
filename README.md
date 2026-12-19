@@ -34,7 +34,7 @@ The launcher reads the previous backup interval, retention, and `pg_dump` path o
 
 ## GitHub Releases
 
-Push a version tag such as `v0.1.0` to GitHub to build, verify, and publish both executables. The release also includes the launcher under the `Chase.exe` asset name for existing automatic updaters. Tags such as `v0.1.0-rc.1` publish as prereleases.
+Push a version tag such as `v0.1.0` to GitHub to build, verify, and publish both executables. Tags such as `v0.1.0-rc.1` publish as prereleases.
 
 Release builds check their GitHub repository for a newer stable release after the port and database checks. The launcher verifies the published SHA-256 digest, replaces the executable after it exits, and keeps the prior binary at `Chase-data/Chase.previous.exe`. Use `--no-update` to skip the release check for a startup. Set `CHASE_GITHUB_TOKEN` in the launcher’s environment with read access to releases for a private repository. Local builds can select a feed with `-Repository owner/repo -ReleaseTag v1.0.0` on `build.ps1`.
 

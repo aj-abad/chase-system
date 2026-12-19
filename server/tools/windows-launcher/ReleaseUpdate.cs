@@ -12,7 +12,6 @@ using System.Web.Script.Serialization;
 internal static class ReleaseUpdate
 {
     private const string AssetName = Launcher.ExecutableName;
-    private const string LegacyAssetName = "Chase.exe";
     private const string CandidateName = "Chase.next";
     private const string WorkerName = "Chase-update.exe";
     private const string TokenVariable = "CHASE_GITHUB_TOKEN";
@@ -186,9 +185,7 @@ internal static class ReleaseUpdate
             || available < current || (available == current && !installedTag.Contains("-")))
             return null;
 
-        var assets = release.assets ?? new Asset[0];
-        var asset = assets.SingleOrDefault(item => item.name == AssetName)
-            ?? assets.SingleOrDefault(item => item.name == LegacyAssetName);
+        var asset = (release.assets ?? new Asset[0]).SingleOrDefault(item => item.name == AssetName);
         if (asset == null || asset.id <= 0 || asset.size <= 0 || !HasDigest(asset.digest))
             throw new InvalidDataException("The newer release is missing a Chase RMS executable with a SHA-256 digest.");
         return asset;

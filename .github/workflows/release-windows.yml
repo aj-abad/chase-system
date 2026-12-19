@@ -152,6 +152,4 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then
             release_options+=(--prerelease)
           fi
-          # Previously installed launchers look for the original asset name.
-          cp ./ChaseRMS.exe ./Chase.exe
-          gh release create "$GITHUB_REF_NAME" ./ChaseRMS.exe ./ChaseETL.exe ./Chase.exe --repo "$GITHUB_REPOSITORY" "${release_options[@]}"
+          gh release create "$GITHUB_REF_NAME" ./ChaseRMS.exe ./ChaseETL.exe --repo "$GITHUB_REPOSITORY" "${release_options[@]}"
