@@ -69,6 +69,15 @@ class UpgradeSchema extends Command
         fflush(STDOUT);
         $response = fgets(STDIN);
 
-        return $response !== false && trim($response) === 'continue';
+        if ($response === false) {
+            return false;
+        }
+
+        // .NET Framework can prepend a UTF-8 BOM to redirected process input.
+        if (str_starts_with($response, "\xEF\xBB\xBF")) {
+            $response = substr($response, 3);
+        }
+
+        return trim($response) === 'continue';
     }
 }
