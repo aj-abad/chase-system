@@ -38,7 +38,7 @@ class ArLedgerUnpostService
 
             // Reverse each applied payment on its SI (inverse of post: pay_amount -=,
             // balance recomputed from the canonical formula, pay_status recomputed).
-            foreach ($arl->items as $line) {
+            foreach ($arl->invoice_effects_applied ? $arl->items : [] as $line) {
                 if (($line->pay_amount ?? 0) <= 0) {
                     continue;
                 }
@@ -71,7 +71,7 @@ class ArLedgerUnpostService
             }
 
             // Reset header back to an OPEN draft (status is derived from posted_by_id).
-            $arl->total_collection = 0;
+            $arl->total_collection = $arl->items->sum('pay_amount');
             if ($arl->rs_no) {
                 $arl->rs_tag = false;
             }

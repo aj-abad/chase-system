@@ -44,6 +44,8 @@
               { value: 'COLLECTION', label: 'Collection' },
             ]"
             :readonly="!isEditing" />
+          <UINumberInput v-if="form.rs_type === 'INVOICE'" label="WRR #" v-model="form.ref_no" :readonly="!isEditing" :min="1" />
+          <UINumberInput v-if="form.rs_type === 'COLLECTION'" label="AR List #" v-model="form.arl_no" :readonly="!isEditing" :min="1" />
           <UIDatePicker label="Date" v-model="form.pr_date" :readonly="!isEditing" />
           <UIInput
             v-if="!isEditing && !form.salesman_id"
@@ -257,6 +259,8 @@ const docForm = useDocumentForm<Record<string, any>>({
   formDefaults: {
     pr_date: new Date().toISOString().slice(0, 10),
     rs_type: "INVOICE",
+    ref_no: null,
+    arl_no: null,
     salesman_id: null,
     ar_manager_code: "",
     ar_manager_name: "",

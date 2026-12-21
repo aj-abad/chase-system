@@ -14,6 +14,13 @@ class RemittancePostService
             throw new \RuntimeException('Only OPEN remittance slips can be posted.');
         }
 
+        if ($rs->rs_type === 'INVOICE' && (! $rs->ref_no || ! \App\Models\WarehouseManifest::find($rs->ref_no))) {
+            throw new \RuntimeException('Select a valid WRR before posting an invoice remittance.');
+        }
+        if ($rs->rs_type === 'COLLECTION' && (! $rs->arl_no || ! \App\Models\ArLedger::find($rs->arl_no))) {
+            throw new \RuntimeException('Select a valid AR List before posting a collection remittance.');
+        }
+
         $cash = (float) ($rs->cash ?? 0);
         $cheque = (float) ($rs->cheque ?? 0);
         $prAmount = (float) ($rs->pr_amount ?? 0);

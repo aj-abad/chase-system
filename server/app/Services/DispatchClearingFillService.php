@@ -309,7 +309,7 @@ class DispatchClearingFillService
      * The clearing's remittance slip. Required, and posted: the cashier has to
      * have processed the collection before dispatch can clear against it.
      */
-    private static function remittanceFor(DispatchClearing $dc): PaymentRemittance
+    public static function remittanceFor(DispatchClearing $dc): PaymentRemittance
     {
         if (! $dc->rs_doc) {
             throw new \RuntimeException('A remittance slip is required — every WRR goes through the cashier on an RS, even for a zero amount.');
@@ -321,6 +321,10 @@ class DispatchClearingFillService
         }
         if ($rs->doc_status_name !== 'POSTED') {
             throw new \RuntimeException("Remittance slip #{$dc->rs_doc} is {$rs->doc_status_name}; the cashier has to post it before dispatch can clear against it.");
+        }
+
+        if ($rs->rs_type !== 'INVOICE' || (int) $rs->ref_no !== (int) $dc->wrr_doc) {
+            throw new \RuntimeException('The posted invoice remittance must be linked to this WRR.');
         }
 
         return $rs;

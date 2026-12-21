@@ -21,6 +21,7 @@ class DispatchClearingPostService
         }
 
         return DB::transaction(function () use ($dc, $userId) {
+            DispatchClearingFillService::remittanceFor($dc);
             if ($dc->wrr_doc) {
                 WarehouseManifest::where('id', $dc->wrr_doc)->update([
                     'do_tag' => true,

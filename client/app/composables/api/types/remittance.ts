@@ -17,6 +17,8 @@ export interface Remittance {
   id: number
   pr_date: string
   rs_type: string
+  ref_no: number | null
+  arl_no: number | null
   salesman_id: number | null
   salesman?: { id: number; name: string; code: string }
   salesman_name: string | null
@@ -60,6 +62,8 @@ export interface RemittanceChequeItemPayload {
 export interface RemittancePayload {
   pr_date: string
   rs_type: string
+  ref_no: number | null
+  arl_no: number | null
   salesman_id: number | null
   ar_manager_code: string
   ar_manager_name: string

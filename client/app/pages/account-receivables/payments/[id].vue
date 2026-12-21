@@ -71,6 +71,7 @@
             :readonly="!isEditing" />
           <UINumberInput
             label="Remittance Slip #"
+            required
             v-model="form.remittance_id"
             :readonly="!isEditing" />
           <UISearchableSelect
@@ -314,12 +315,12 @@ async function loadArlLines() {
       customer_code: item.customer_code || '',
       company: item.company || '',
       ar_type: '',
-      gross_amount: Number(item.balance) || Number(item.si_amount) || 0,
-      cash_amount: 0,
-      check_amount: 0,
-      cm_amount: 0,
-      cn_amount: 0,
-      check_no: '',
+      gross_amount: (Number(item.balance) || 0) + (Number(item.pay_amount) || 0),
+      cash_amount: item.payment_method === 'CASH' ? Number(item.pay_amount) || 0 : 0,
+      check_amount: item.payment_method === 'CHECK' ? Number(item.pay_amount) || 0 : 0,
+      cm_amount: item.payment_method === 'CM' ? Number(item.pay_amount) || 0 : 0,
+      cn_amount: item.payment_method === 'CN' ? Number(item.pay_amount) || 0 : 0,
+      check_no: item.payment_method === 'CHECK' ? item.pay_ref_no || '' : '',
     }))
   } catch (e: any) {
   }

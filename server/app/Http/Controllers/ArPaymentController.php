@@ -91,7 +91,7 @@ class ArPaymentController extends Controller
             'doc_date' => ['required', 'date'],
             'delivery_date' => ['nullable', 'date'],
             'ar_ledger_id' => ['required', 'integer', 'exists:ar_ledgers,id'],
-            'remittance_id' => ['nullable', 'integer', 'exists:payment_remittances,id'],
+            'remittance_id' => ['required', 'integer', 'exists:payment_remittances,id'],
             'collector_code' => ['required', 'string', 'max:15'],
             'ao_code' => ['nullable', 'string', 'max:15'],
             'lines' => ['required', 'array', 'min:1'],
@@ -118,8 +118,8 @@ class ArPaymentController extends Controller
         // Validate RS is POSTED (if provided)
         if ($request->filled('remittance_id')) {
             $rs = PaymentRemittance::findOrFail($request->input('remittance_id'));
-            if ($rs->doc_status_name !== 'POSTED') {
-                return response()->json(['message' => 'Remittance slip must be POSTED.'], 422);
+            if ($rs->doc_status_name !== 'POSTED' || $rs->rs_type !== 'COLLECTION' || (int) $rs->arl_no !== (int) $arl->id) {
+                return response()->json(['message' => 'A posted collection remittance linked to this AR List is required.'], 422);
             }
         }
 
@@ -130,12 +130,6 @@ class ArPaymentController extends Controller
                 + ($line['check_amount'] ?? 0)
                 + ($line['cm_amount'] ?? 0)
                 + ($line['cn_amount'] ?? 0);
-
-            if ($totalPaid <= 0) {
-                return response()->json([
-                    'message' => "Line {$i}: total payment must be greater than 0.",
-                ], 422);
-            }
 
             // Settlement (cash + check + CM + CN) cannot exceed the invoice
             // balance owed on the line. CM/CN are settlement amounts that land

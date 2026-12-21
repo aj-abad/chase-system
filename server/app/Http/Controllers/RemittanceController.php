@@ -330,6 +330,8 @@ class RemittanceController extends Controller
         return [
             'pr_date' => [$isUpdate ? 'sometimes' : 'required', 'date'],
             'rs_type' => [$isUpdate ? 'sometimes' : 'required', 'string', 'in:INVOICE,OPEN,COLLECTION'],
+            'ref_no' => [$isUpdate ? 'nullable' : 'required_if:rs_type,INVOICE', 'nullable', 'integer', 'exists:warehouse_manifests,id'],
+            'arl_no' => [$isUpdate ? 'nullable' : 'required_if:rs_type,COLLECTION', 'nullable', 'integer', 'exists:ar_ledgers,id'],
             'salesman_id' => [$isUpdate ? 'sometimes' : 'required', 'integer', 'exists:salesmen,id'],
             'cash' => ['nullable', 'numeric', 'min:0'],
             'cheque' => ['nullable', 'numeric', 'min:0'],

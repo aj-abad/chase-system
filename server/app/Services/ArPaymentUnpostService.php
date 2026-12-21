@@ -19,14 +19,12 @@ class ArPaymentUnpostService
         if ($arp->status !== 'POSTED') {
             throw new \RuntimeException('Only POSTED AR payments can be unposted.');
         }
-        self::assertNotConsumed($arp);
 
         return DB::transaction(function () use ($arp, $reason, $userId) {
             $arp = ArPayment::lockForUpdate()->findOrFail($arp->id);
             if ($arp->status !== 'POSTED') {
                 throw new \RuntimeException('Only POSTED AR payments can be unposted.');
             }
-            self::assertNotConsumed($arp);
 
             $arp->load('items', 'arLedger');
 
@@ -64,15 +62,6 @@ class ArPaymentUnpostService
                 $si->save();
             }
 
-            // Back out the contribution this payment made to its AR ledger's collection total.
-            if ($arp->arLedger) {
-                $arp->arLedger->total_collection = max(
-                    0,
-                    (float) ($arp->arLedger->total_collection ?? 0) - (float) ($arp->amount_paid ?? 0)
-                );
-                $arp->arLedger->save();
-            }
-
             $arp->posted_by_id = null;
             $arp->posted_at = null;
             // Unposting means the collection is being questioned, so it goes
@@ -94,12 +83,4 @@ class ArPaymentUnpostService
         });
     }
 
-    private static function assertNotConsumed(ArPayment $arp): void
-    {
-        if ($arp->remittance_id) {
-            throw new \RuntimeException(
-                'This AR payment is tagged to a remittance slip. Unpost that remittance first.'
-            );
-        }
-    }
 }

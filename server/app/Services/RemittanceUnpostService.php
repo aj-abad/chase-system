@@ -18,6 +18,10 @@ class RemittanceUnpostService
         if ($rs->doc_status_name !== 'POSTED') {
             throw new \RuntimeException('Only POSTED remittance slips can be unposted.');
         }
+        if (\App\Models\DispatchClearing::where('rs_doc', $rs->id)->whereNull('cancelled_reason')->exists()
+            || \App\Models\ArPayment::where('remittance_id', $rs->id)->whereNull('cancelled_reason')->exists()) {
+            throw new \RuntimeException('Cancel or delete the linked dispatch clearing or AR payment first.');
+        }
         if ($rs->deposit_tag || $rs->deposit_doc_no) {
             throw new \RuntimeException(
                 "This remittance is tagged to cashier deposit #{$rs->deposit_doc_no}. Unpost that deposit first."
