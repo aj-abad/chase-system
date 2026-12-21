@@ -6,7 +6,7 @@
 
 Run `pnpm run build:windows` from the repository root. The release build uses Node.js 24, the pnpm version in the root manifest, Composer 2, PHP 8.4 or 8.5, PowerShell 7, Git, the Windows .NET Framework compiler, the .NET 10 SDK, and `tar.exe` with Zstandard support.
 
-The build writes `dist/ChaseRMS.exe` and `dist/ChaseETL.exe`. The launcher contains the static Nuxt app, Laravel, and its production Composer libraries. Install PHP with `pdo_pgsql` and the extensions required by Composer for the launcher. Enable `pdo_sqlite` if you use the SQLite SMS import. The importer contains the compiled .NET transformation workers, a PostgreSQL schema snapshot, and the Windows x64 PostgreSQL 16 backup tool.
+The build writes `dist/ChaseRMS.exe` and `dist/ChaseETL.exe`. The launcher contains the static Nuxt app, Laravel, and its production Composer libraries. Install PHP with `pdo_pgsql` and the extensions required by Composer for the launcher. Enable `pdo_sqlite` if you use the SQLite SMS import. The importer contains the compiled .NET transformation workers and a PostgreSQL schema snapshot.
 
 ## Run on Windows
 
