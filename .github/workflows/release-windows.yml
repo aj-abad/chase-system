@@ -42,14 +42,8 @@ jobs:
             throw 'The executable is missing the Chase RMS product name.'
           }
           if (Test-Path -Path 'dist/Chase-data/versions/*/postgresql/bin/pg_dump.exe') {
-            throw 'The launcher executable contains pg_dump.exe. Ship it in ChaseETL.exe.'
+            throw 'The launcher executable contains pg_dump.exe.'
           }
-          $etlArchive = [IO.Compression.ZipFile]::OpenRead((Join-Path $PWD 'dist/ChaseETL.exe'))
-          try {
-            foreach ($entry in @('postgresql/bin/pg_dump.exe', 'postgresql/licenses/pg-dump-archiver-notice.txt')) {
-              if (!$etlArchive.GetEntry($entry)) { throw "ChaseETL.exe is missing $entry." }
-            }
-          } finally { $etlArchive.Dispose() }
           $postgres = Join-Path $env:RUNNER_TEMP 'chase-postgres-16'
           $serverArchive = "$postgres.zip"
           Invoke-WebRequest 'https://get.enterprisedb.com/postgresql/postgresql-16.16-4-windows-x64-binaries.zip' -OutFile $serverArchive -TimeoutSec 180 -MaximumRetryCount 2
@@ -67,7 +61,8 @@ jobs:
             $directory = $_.Trim().Trim('"')
             $directory -and !(Test-Path -LiteralPath (Join-Path $directory 'pg_dump.exe') -PathType Leaf)
           }) -join ';'
-          if (Get-Command pg_dump.exe -ErrorAction SilentlyContinue) { throw 'The backup test requires pg_dump.exe to be absent from PATH.' }
+          $env:PATH = (Join-Path $postgres 'pgsql/bin') + ';' + $env:PATH
+          if (!(Get-Command pg_dump.exe -ErrorAction SilentlyContinue)) { throw 'The backup test requires pg_dump.exe on PATH.' }
           $cluster = Join-Path $env:RUNNER_TEMP 'chase-release-postgres'
           & $initdb -D $cluster -U chase --auth=trust --no-locale -E UTF8
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

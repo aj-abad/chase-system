@@ -6,34 +6,10 @@ using System.Security.Cryptography;
 
 internal static class Bundle
 {
-    private const string PgDumpEntry = "postgresql/bin/pg_dump.exe";
-
     public static string Install(string dataDirectory)
     {
         using (var payload = Assembly.GetExecutingAssembly().GetManifestResourceStream("Chase.Payload.zip"))
             return Install(payload, Path.Combine(dataDirectory, "versions"));
-    }
-
-    public static string InstallPgDump(string dataDirectory)
-    {
-        var companion = Path.Combine(Path.GetDirectoryName(dataDirectory), "ChaseETL.exe");
-        FileStream payload;
-        try { payload = File.OpenRead(companion); }
-        catch (FileNotFoundException) { return null; }
-
-        using (payload)
-        {
-            try
-            {
-                using (var zip = new ZipArchive(payload, ZipArchiveMode.Read, true))
-                    if (zip.GetEntry(PgDumpEntry) == null)
-                        return null;
-            }
-            catch (InvalidDataException) { return null; } // Older ETL executables have no PostgreSQL archive.
-
-            var directory = Install(payload, Path.Combine(dataDirectory, "backup-tools"));
-            return Path.Combine(directory, PgDumpEntry.Replace('/', Path.DirectorySeparatorChar));
-        }
     }
 
     private static string Install(Stream payload, string packages)

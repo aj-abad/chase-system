@@ -16,7 +16,7 @@ internal sealed class BackupManager
 
     public BackupManager(string installation, string data)
     {
-        Archives = new BackupArchives(installation, data);
+        Archives = new BackupArchives(installation);
         settingsFile = Path.Combine(data, "backup-settings.json");
         settings = BackupSettings.Read(settingsFile);
     }

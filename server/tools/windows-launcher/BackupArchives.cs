@@ -10,14 +10,11 @@ using System.Threading;
 internal sealed class BackupArchives
 {
     private static readonly byte[] ArchiveMagic = Encoding.ASCII.GetBytes("PGDMP");
-    private readonly string dataDirectory;
-
     public readonly string Folder;
 
-    public BackupArchives(string installation, string dataDirectory)
+    public BackupArchives(string installation)
     {
         Folder = Path.Combine(installation, "Chase backups");
-        this.dataDirectory = dataDirectory;
     }
 
     public FileInfo[] List()
@@ -58,10 +55,10 @@ internal sealed class BackupArchives
         Action<string> reportProgress = null)
     {
         var binary = string.IsNullOrWhiteSpace(settings.PgDumpPath)
-            ? Bundle.InstallPgDump(dataDirectory) ?? RuntimeProcess.FindExecutable("pg_dump.exe")
+            ? RuntimeProcess.FindExecutable("pg_dump.exe")
             : Path.GetFullPath(settings.PgDumpPath);
         if (!File.Exists(binary))
-            throw new InvalidOperationException("Put the current ChaseETL.exe beside ChaseRMS.exe or select pg_dump.exe in Backup settings.");
+            throw new InvalidOperationException("Install PostgreSQL client tools and add pg_dump.exe to PATH, or select it in Backup settings. Use a version at least as new as the database server.");
 
         Directory.CreateDirectory(Folder);
         var date = DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmssfff'Z'", CultureInfo.InvariantCulture);
